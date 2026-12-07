@@ -38,6 +38,11 @@ final class Referrals
 
     public const string MIN_ORDER = 'promo_min_order';
 
+    /** doc 111 — the reward code's title: generic, never the friend's name. */
+    public const string REWARD_TITLE_AR = 'مكافأة دعوة صديق';
+
+    public const string REWARD_TITLE_EN = 'Invite reward';
+
     public static function enabled(): bool
     {
         return SettingsCatalog::bool('referral.enabled');
@@ -164,9 +169,15 @@ final class Referrals
     }
 
     /**
-     * Called by `OrderObserver` when a sub-order is delivered or cancelled: once every
-     * sub-order of the basket is over, a delivered one rewards the inviter and an all-
-     * cancelled basket voids the referral. Idempotent — only a `pending` row moves.
+     * Called by `OrderObserver` — after the status write is committed — when a sub-order is
+     * delivered or cancelled: once every sub-order of the basket is over, a delivered one
+     * rewards the inviter and an all-cancelled basket voids the referral. A basket already
+     * rewarded that ends up all cancelled (a forced status) takes the reward back while it
+     * is still unused. Idempotent.
+     *
+     * Serialised: the referral row is locked first and the basket's statuses are read with a
+     * locking read, so two sub-orders delivered at the same moment cannot each see the
+     * other still on its way and leave the referral `pending` for good.
      */
     public static function settle(Order $order): void
     {
@@ -174,23 +185,32 @@ final class Referrals
             return;
         }
 
-        $referral = Referral::query()
-            ->where('order_group_id', $order->order_group_id)
-            ->where('status', Referral::PENDING)
-            ->first();
+        DB::transaction(function () use ($order) {
+            $referral = Referral::query()
+                ->where('order_group_id', $order->order_group_id)
+                ->whereIn('status', [Referral::PENDING, Referral::REWARDED])
+                ->lockForUpdate()
+                ->first();
 
-        if ($referral === null) {
-            return;
-        }
+            if ($referral === null) {
+                return;
+            }
 
-        $statuses = Order::query()->where('order_group_id', $order->order_group_id)->pluck('status')
-            ->map(fn ($s) => $s instanceof OrderStatus ? $s : OrderStatus::from($s));
+            $statuses = Order::query()->where('order_group_id', $order->order_group_id)->lockForUpdate()->pluck('status')
+                ->map(fn ($s) => $s instanceof OrderStatus ? $s : OrderStatus::from($s));
 
-        if ($statuses->contains(fn (OrderStatus $s) => ! in_array($s, [OrderStatus::Delivered, OrderStatus::Cancelled], true))) {
-            return;
-        }
+            if ($statuses->contains(fn (OrderStatus $s) => ! in_array($s, [OrderStatus::Delivered, OrderStatus::Cancelled], true))) {
+                return;
+            }
 
-        $statuses->contains(OrderStatus::Delivered) ? self::reward($referral) : self::void($referral);
+            $delivered = $statuses->contains(OrderStatus::Delivered);
+
+            if ($referral->status === Referral::PENDING) {
+                $delivered ? self::reward($referral) : self::void($referral);
+            } elseif (! $delivered) {
+                self::revoke($referral);
+            }
+        });
     }
 
     public static function reward(Referral $referral): void
@@ -209,12 +229,11 @@ final class Referrals
             return;
         }
 
-        $friendName = trim((string) User::query()->whereKey($referral->referred_id)->value('name'));
-
         $promo = PromoCode::query()->create([
             'code' => self::uniquePromoCode(),
-            'title_ar' => trim('مكافأة دعوة '.$friendName),
-            'title_en' => 'Invite reward',
+            // Generic: the inviter's code list is no place for the friend's name.
+            'title_ar' => self::REWARD_TITLE_AR,
+            'title_en' => self::REWARD_TITLE_EN,
             'type' => PromoType::Fixed,
             'value' => $amount,
             'min_order_value' => 0,
@@ -230,17 +249,22 @@ final class Referrals
 
         Referral::query()->whereKey($referral->id)->update(['reward_promo_code_id' => $promo->id]);
 
-        try {
-            app(NotificationDispatcher::class)->send(
-                $referrer,
-                'referral.rewarded',
-                ['amount' => self::money($amount), 'code' => $promo->code],
-                deepLink: 'cr7://referral',
-                data: ['promo_code' => $promo->code],
-            );
-        } catch (Throwable $e) {
-            report($e);
-        }
+        $send = function () use ($referrer, $amount, $promo) {
+            try {
+                app(NotificationDispatcher::class)->send(
+                    $referrer,
+                    'referral.rewarded',
+                    ['amount' => self::money($amount), 'code' => $promo->code],
+                    deepLink: 'cr7://referral',
+                    data: ['promo_code' => $promo->code],
+                );
+            } catch (Throwable $e) {
+                report($e);
+            }
+        };
+
+        // Nothing is announced before the reward is committed.
+        DB::transactionLevel() > 0 ? DB::afterCommit($send) : $send();
     }
 
     public static function void(Referral $referral): void
@@ -252,7 +276,40 @@ final class Referrals
             return;
         }
 
-        // The friend never had a first order on it, so they may use a code again.
+        self::freeFriend($referral);
+    }
+
+    /**
+     * A rewarded basket that was cancelled after all (a forced status): the reward is taken
+     * back — the code switched off, the referral void — but only while the inviter has not
+     * spent it. A spent code stays spent and the referral stays `rewarded`. A void referral
+     * is never settled again, so a basket re-delivered later is not rewarded twice.
+     */
+    public static function revoke(Referral $referral): void
+    {
+        $promo = $referral->reward_promo_code_id === null
+            ? null
+            : PromoCode::withTrashed()->whereKey($referral->reward_promo_code_id)->lockForUpdate()->first();
+
+        if ($promo !== null && ((int) $promo->used_count > 0 || $promo->usages()->exists())) {
+            return;
+        }
+
+        $moved = Referral::query()->whereKey($referral->id)->where('status', Referral::REWARDED)
+            ->update(['status' => Referral::VOID, 'voided_at' => now()]);
+
+        if ($moved === 0) {
+            return;
+        }
+
+        $promo?->forceFill(['is_active' => false])->save();
+
+        self::freeFriend($referral);
+    }
+
+    /** The friend never had a first order on it, so they may use a code again. */
+    private static function freeFriend(Referral $referral): void
+    {
         User::query()->whereKey($referral->referred_id)->where('referred_by_user_id', $referral->referrer_id)
             ->update(['referred_by_user_id' => null]);
     }
@@ -270,7 +327,10 @@ final class Referrals
         $counts = Referral::query()->where('referrer_id', $user->id)
             ->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
 
-        $rewards = PromoCode::query()->where('owner_user_id', $user->id)->orderByDesc('id')->limit(50)->get()
+        // A reward taken back unused (its basket cancelled after all) is not listed.
+        $rewards = PromoCode::query()->where('owner_user_id', $user->id)
+            ->where(fn ($q) => $q->where('is_active', true)->orWhere('used_count', '>', 0))
+            ->orderByDesc('id')->limit(50)->get()
             ->map(fn (PromoCode $promo) => [
                 'code' => $promo->code,
                 'amount' => (float) $promo->value,

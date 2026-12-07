@@ -117,17 +117,26 @@ class OrderObserver
 
     /**
      * doc 111 D-182 — a friend's first basket that is over: delivered rewards the inviter,
-     * all cancelled voids it. Wrapped like the counters: a delivery is never refused because
-     * a reward could not be written.
+     * all cancelled voids it (or takes back an unused reward). Wrapped like the counters: a
+     * delivery is never refused because a reward could not be written.
+     *
+     * After the status write is committed, in a transaction of its own (`Referrals::settle`
+     * locks the referral, then reads the basket with a locking read). Run inside the write's
+     * transaction, two sub-orders delivered at once each held their own row and waited for
+     * the other's — or, without the locks, each read the other as still on its way and the
+     * referral stayed `pending` for good.
      */
     private function settleReferral(Order $order): void
     {
-        try {
-            // Its own savepoint: a failure here rolls back the reward, not the delivery.
-            DB::transaction(fn () => Referrals::settle($order));
-        } catch (Throwable $e) {
-            report($e);
-        }
+        $settle = function () use ($order) {
+            try {
+                Referrals::settle($order);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        };
+
+        DB::transactionLevel() > 0 ? DB::afterCommit($settle) : $settle();
     }
 
     public function deleted(Order $order): void

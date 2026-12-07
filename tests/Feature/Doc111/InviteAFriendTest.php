@@ -196,7 +196,10 @@ class InviteAFriendTest extends TestCase
         $this->assertSame(1, $reward->usage_limit_total);
         $this->assertSame('platform', $reward->cost_bearer->value);
         $this->assertTrue($reward->ends_at->between(now()->addDays(29), now()->addDays(31)));
-        $this->assertSame('مكافأة دعوة كريم', $reward->title_ar);
+        // Generic — the friend's name is not written on the inviter's code.
+        $this->assertSame('مكافأة دعوة صديق', $reward->title_ar);
+        $this->assertSame('Invite reward', $reward->title_en);
+        $this->assertStringNotContainsString('كريم', $reward->title_ar);
 
         $note = Notification::query()->where('user_id', $this->inviter->id)->where('type', 'referral.rewarded')->firstOrFail();
         $this->assertSame("خد كود خصم 25 ج.م: {$reward->code}", strip_tags(preg_replace('/[\x{2066}-\x{2069}\x{202A}-\x{202E}]/u', '', $note->payload['body_ar'])));
@@ -238,6 +241,85 @@ class InviteAFriendTest extends TestCase
         $this->assertEquals(25, (float) $again->discount_amount);
         $this->assertSame(Referral::PENDING, Referral::query()->firstOrFail()->status);
         $this->assertSame(0, $this->actingAsCustomer($this->inviter)->getJson('/api/v1/me/referral')->json('data.rewarded_count'));
+    }
+
+    public function test_two_sub_orders_delivered_in_one_write_still_reward_the_inviter(): void
+    {
+        $code = Referrals::codeFor($this->inviter);
+        $other = $this->makeRestaurant('كشري التحرير');
+        $this->fill($this->friend, 80);
+        $this->friend->cart()->firstOrCreate([])->items()->create([
+            'restaurant_id' => $other->id,
+            'product_id' => $this->makeProduct($other, 'كشري', 70)->id,
+            'quantity' => 1,
+        ]);
+        $group = $this->order($this->friend, $code, 'f-1');
+        [$first, $second] = $group->orders()->orderBy('id')->get()->all();
+
+        // Both sub-orders land in one transaction; the second write is one the observer
+        // never sees. Settled inside the write, the first one's check read its sibling as
+        // still on the way and the referral stayed pending for good.
+        \Illuminate\Support\Facades\DB::transaction(function () use ($first, $second) {
+            $first->update(['status' => OrderStatus::Delivered, 'delivered_at' => now()]);
+            $this->assertSame(Referral::PENDING, Referral::query()->firstOrFail()->status, 'nothing is settled before the commit');
+            \App\Models\Order::query()->whereKey($second->id)->update(['status' => OrderStatus::Delivered->value, 'delivered_at' => now()]);
+        });
+
+        $referral = Referral::query()->firstOrFail();
+        $this->assertSame(Referral::REWARDED, $referral->status);
+        $this->assertSame(1, PromoCode::query()->where('owner_user_id', $this->inviter->id)->count());
+    }
+
+    public function test_a_rewarded_basket_cancelled_after_all_takes_back_an_unused_reward_once(): void
+    {
+        $code = Referrals::codeFor($this->inviter);
+        $this->fill($this->friend, 150);
+        $group = $this->order($this->friend, $code, 'f-1');
+        $this->deliver($group);
+        $reward = PromoCode::query()->findOrFail(Referral::query()->firstOrFail()->reward_promo_code_id);
+
+        $admin = $this->globalAdmin();
+        $order = $group->orders()->first();
+        app(\App\Actions\Admin\ForceStatusAction::class)->execute($admin, $order, OrderStatus::Cancelled, 'العميل رجّع الأوردر');
+
+        $referral = Referral::query()->firstOrFail();
+        $this->assertSame(Referral::VOID, $referral->status);
+        $this->assertNotNull($referral->voided_at);
+        $this->assertFalse((bool) $reward->fresh()->is_active);
+        $this->assertNull($this->friend->fresh()->referred_by_user_id);
+
+        // The inviter can no longer use it, and it is no longer listed.
+        $this->fill($this->inviter, 150);
+        $this->validate($this->inviter, $reward->code)->assertStatus(422);
+        $this->actingAsCustomer($this->inviter)->getJson('/api/v1/me/referral')->assertOk()
+            ->assertJsonPath('data.rewarded_count', 0)
+            ->assertJsonCount(0, 'data.rewards');
+
+        // Re-delivered later: still void, never a second reward.
+        app(\App\Actions\Admin\ForceStatusAction::class)->execute($admin, $order->fresh(), OrderStatus::Delivered, 'تم التسليم فعلًا');
+        $this->assertSame(Referral::VOID, Referral::query()->firstOrFail()->status);
+        $this->assertSame(1, PromoCode::query()->where('owner_user_id', $this->inviter->id)->count());
+        $this->assertFalse((bool) $reward->fresh()->is_active);
+    }
+
+    public function test_a_spent_reward_stays_spent_when_the_basket_is_cancelled_after_all(): void
+    {
+        $code = Referrals::codeFor($this->inviter);
+        $this->fill($this->friend, 150);
+        $group = $this->order($this->friend, $code, 'f-1');
+        $this->deliver($group);
+        $reward = PromoCode::query()->findOrFail(Referral::query()->firstOrFail()->reward_promo_code_id);
+
+        // The inviter spends it.
+        $this->fill($this->inviter, 150);
+        $spent = $this->order($this->inviter, $reward->code, 'i-1');
+        $this->assertEquals(25, (float) $spent->discount_amount);
+
+        app(\App\Actions\Admin\ForceStatusAction::class)->execute($this->globalAdmin(), $group->orders()->first(), OrderStatus::Cancelled, 'إلغاء متأخر');
+
+        $this->assertSame(Referral::REWARDED, Referral::query()->firstOrFail()->status);
+        $this->assertTrue((bool) $reward->fresh()->is_active);
+        $this->assertSame($this->inviter->id, $this->friend->fresh()->referred_by_user_id);
     }
 
     public function test_the_office_lists_referrals_behind_promos_view(): void

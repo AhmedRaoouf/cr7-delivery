@@ -63,7 +63,7 @@ class ConfigPublishesThePanelTest extends TestCase
         $response
             ->assertJsonPath('data.payment.methods', [
                 ['value' => 'cash', 'label' => 'الدفع عند الاستلام', 'label_en' => 'Cash on delivery'],
-                ['value' => 'instapay', 'label' => 'إنستا باي', 'label_en' => 'InstaPay', 'handle' => '01099450110'],
+                ['value' => 'instapay', 'label' => 'إنستا باي', 'label_en' => 'InstaPay', 'handle' => '01099450110', 'link' => null],
             ])
             ->assertJsonPath('data.payment.vodafone_cash_enabled', false)
             ->assertJsonPath('data.payment.instapay_enabled', true)

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Cuisine;
+use App\Models\HomePopup;
 use App\Models\MenuCategory;
 use App\Models\Product;
 use App\Models\Restaurant;
@@ -145,6 +146,33 @@ class CatalogSeedTest extends TestCase
         $after = [Restaurant::query()->count(), MenuCategory::query()->count(), Product::query()->count()];
 
         $this->assertSame($before, $after, 're-running the seeder must refresh, never duplicate');
+    }
+
+    /**
+     * The welcome card said «أهلًا بك في CR7 Delivery»; the brand is «CR Delivery» (doc 111,
+     * device QA 2026-12-07). A database seeded before the rename gets its card renamed in
+     * place — not a second welcome card beside it — and keeps the operator's switch.
+     */
+    public function test_the_welcome_card_says_cr_delivery_and_a_re_seed_renames_the_old_one(): void
+    {
+        $welcome = HomePopup::query()->where('title_ar', 'أهلًا بك في CR Delivery')->sole();
+        $this->assertSame('Welcome to CR Delivery', $welcome->title_en);
+        $this->assertSame(0, HomePopup::query()->where('title_ar', 'like', '%CR7 Delivery%')->count());
+
+        $welcome->forceFill([
+            'title_ar' => 'أهلًا بك في CR7 Delivery',
+            'title_en' => 'Welcome to CR7 Delivery',
+            'is_active' => false,
+        ])->save();
+        $count = HomePopup::query()->count();
+
+        $this->seed(CatalogSeeder::class);
+
+        $this->assertSame($count, HomePopup::query()->count(), 'renamed, not duplicated');
+        $renamed = HomePopup::query()->findOrFail($welcome->id);
+        $this->assertSame('أهلًا بك في CR Delivery', $renamed->title_ar);
+        $this->assertSame('Welcome to CR Delivery', $renamed->title_en);
+        $this->assertFalse((bool) $renamed->is_active, 'the operator switched it off; the seeder does not switch it back');
     }
 
     public function test_the_catalogue_endpoints_answer(): void

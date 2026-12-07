@@ -397,7 +397,16 @@ class CatalogSeeder extends Seeder
                 continue;
             }
 
-            $popup = HomePopup::query()->firstOrNew(['title_ar' => $row['title_ar']]);
+            // The row is keyed by its Arabic title, so a renamed card (doc 111: the brand is
+            // «CR Delivery», not «CR7 Delivery») would land as a second card beside the old
+            // one on the next `db:seed --force`. `renamed_from_ar` names the old title: that
+            // row is renamed in place, keeping the operator's on/off switch.
+            $popup = HomePopup::query()->where('title_ar', $row['title_ar'])->first()
+                ?? (isset($row['renamed_from_ar'])
+                    ? HomePopup::query()->where('title_ar', $row['renamed_from_ar'])->first()
+                    : null)
+                ?? new HomePopup;
+            $popup->title_ar = $row['title_ar'];
 
             $popup->fill([
                 'title_en' => $row['title_en'] ?? null,

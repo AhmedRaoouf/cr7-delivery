@@ -17433,8 +17433,9 @@
  ],
  "home_popups": [
   {
-   "title_ar": "أهلًا بك في CR7 Delivery",
-   "title_en": "Welcome to CR7 Delivery",
+   "title_ar": "أهلًا بك في CR Delivery",
+   "title_en": "Welcome to CR Delivery",
+   "renamed_from_ar": "أهلًا بك في CR7 Delivery",
    "body_ar": "ابدأ بأكثر طبق يُطلب في جمصة: برجر سماش من بوكس ع السريع، 130 ج.م ويصل إليك خلال 30 دقيقة.",
    "body_en": "Start with the most ordered dish in Gamasa: the smash burger from Box's — 130 EGP, at your door within 30 minutes.",
    "image": "catalog/home-popups/welcome.jpg",

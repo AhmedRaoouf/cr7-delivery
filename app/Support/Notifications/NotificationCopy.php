@@ -346,6 +346,35 @@ class NotificationCopy
             'ar' => ['تم إلغاء الطلب {order_number}', 'لم يُتمّ العميل التحويل في الوقت المحدد — لا حاجة لتحضيره'],
             'en' => ['Order {order_number} was cancelled', 'The customer did not pay in time — no need to prepare it'],
         ],
+        // doc 112 D-188 — «ابعت الروشتة للصيدلية».
+        'prescription.new_restaurant' => [
+            'ar' => ['روشتة جديدة بانتظار التسعير', 'أرسل {customer} الروشتة {reference} (عدد الصور: {images}). يرجى الرد خلال {minutes} دقيقة.'],
+            'en' => ['A new prescription to price', '{customer} sent prescription {reference} ({images} photos). Please answer within {minutes} min.'],
+        ],
+        'prescription.quoted' => [
+            'ar' => ['وصل عرض سعر الروشتة', 'سعّرت {place} روشتتك بمبلغ {total}. العرض صالح لمدة {minutes} دقيقة.'],
+            'en' => ['Your prescription has a price', '{place} priced your prescription at {total}. The offer is valid for {minutes} min.'],
+        ],
+        'prescription.requoted' => [
+            'ar' => ['عدّلت الصيدلية عرض السعر', 'أصبح عرض {place} لروشتتك {total}. العرض صالح لمدة {minutes} دقيقة.'],
+            'en' => ['The pharmacy changed its price', '{place} now prices your prescription at {total}. The offer is valid for {minutes} min.'],
+        ],
+        'prescription.declined' => [
+            'ar' => ['اعتذرت الصيدلية عن الروشتة', 'اعتذرت {place}: {reason}. يمكنك إرسال الروشتة إلى صيدلية أخرى.'],
+            'en' => ['The pharmacy declined your prescription', '{place} declined: {reason}. You can send it to another pharmacy.'],
+        ],
+        'prescription.expired' => [
+            'ar' => ['لم يصل رد على الروشتة', 'لم ترد {place} في الوقت المحدد. يمكنك إرسال الروشتة إلى صيدلية أخرى.'],
+            'en' => ['No answer to your prescription', '{place} did not answer in time. You can send it to another pharmacy.'],
+        ],
+        'prescription.accepted_restaurant' => [
+            'ar' => ['وافق العميل على عرض السعر', 'أصبحت الروشتة {reference} الطلب {order_number} بمبلغ {total}.'],
+            'en' => ['The customer accepted your price', 'Prescription {reference} is now order {order_number} for {total}.'],
+        ],
+        'prescription.closed_restaurant' => [
+            'ar' => ['أُغلقت الروشتة {reference}', '{why}'],
+            'en' => ['Prescription {reference} is closed', '{why}'],
+        ],
         // doc 99 D-172 — a change the place proposed, and the customer's answer to it.
         'order.amendment_proposed' => [
             'ar' => ['اقترح {place} تعديلًا على طلبك', 'راجع التعديل على الطلب {order_number} ووافق عليه أو ارفضه خلال {minutes} دقائق'],

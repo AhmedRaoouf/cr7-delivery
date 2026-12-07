@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Shared;
 
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnforceMinimumAppVersion;
 use App\Models\Setting;
 use App\Support\AddressCompleteness;
 use App\Support\AddressContactPhone;
@@ -17,6 +18,7 @@ use App\Support\Media\MediaLibrary;
 use App\Support\Otp;
 use App\Support\OtpGuard;
 use App\Support\PaymentMethods;
+use App\Support\Prescriptions\PrescriptionRequests;
 use App\Support\SettingsCatalog;
 use Illuminate\Http\JsonResponse;
 
@@ -39,8 +41,8 @@ class ConfigController extends Controller
             'force_update' => [
                 'android_min' => $settings->get('app.force_update.android_min_version', '1.0.0'),
                 'ios_min' => $settings->get('app.force_update.ios_min_version', '1.0.0'),
-                'store_url_android' => \App\Http\Middleware\EnforceMinimumAppVersion::storeUrl('android'),
-                'store_url_ios' => \App\Http\Middleware\EnforceMinimumAppVersion::storeUrl('ios'),
+                'store_url_android' => EnforceMinimumAppVersion::storeUrl('android'),
+                'store_url_ios' => EnforceMinimumAppVersion::storeUrl('ios'),
             ],
             'maintenance' => [
                 'enabled' => (bool) $settings->get('app.maintenance_mode', false),
@@ -75,6 +77,12 @@ class ConfigController extends Controller
                 'instapay_link' => SettingsCatalog::get('payment.instapay_link'),
                 'transfer_deadline_minutes' => SettingsCatalog::int('payment.transfer_deadline_minutes'),
                 'reminder_before_minutes' => SettingsCatalog::int('payment.reminder_before_minutes'),
+            ],
+            // doc 112 D-187 — whether «أرسل الروشتة» is drawn, and the picker's limits.
+            'prescriptions' => [
+                'enabled' => PrescriptionRequests::enabled(),
+                'max_images' => PrescriptionRequests::MAX_IMAGES,
+                'max_image_mb' => intdiv(PrescriptionRequests::MAX_IMAGE_KB, 1024),
             ],
             'currency' => [
                 'code' => 'EGP',

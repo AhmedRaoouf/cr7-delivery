@@ -47,58 +47,20 @@ class CheckoutPricer
         });
 
         $subtotal = round($restaurantSubtotals->sum(), 2);
-        $city = $address->city;
-
-        $distances = $byRestaurant->keys()->mapWithKeys(function ($restaurantId) use ($byRestaurant, $address) {
-            $restaurant = $byRestaurant[$restaurantId]->first()->restaurant;
-            $distance = Geo::haversineKm((float) $restaurant->latitude, (float) $restaurant->longitude, (float) $address->latitude, (float) $address->longitude);
-
-            return [$restaurantId => $distance];
-        });
-
-        $maxDistanceKm = $distances->max() ?? 0;
         $restaurantCount = $byRestaurant->count();
 
-        $pricingRule = null;
-        if ($city->pricing_type->value === 'distance_based') {
-            $pricingRule = DeliveryPricingRule::query()
-                ->where('city_id', $city->id)
-                ->where('is_active', true)
-                ->where(fn ($q) => $q->whereNull('service_zone_id')->orWhere('service_zone_id', $address->service_zone_id))
-                ->where('min_distance_km', '<=', $maxDistanceKm)
-                ->where('max_distance_km', '>=', $maxDistanceKm)
-                ->orderByDesc('service_zone_id')
-                ->first();
-            $deliveryBaseFee = (float) ($pricingRule->fee ?? $address->serviceZone->delivery_fee ?? 0);
-        } else {
-            $deliveryBaseFee = (float) ($address->serviceZone->delivery_fee ?? 0);
-        }
-
-        // doc 97 — a place in another town (New Damietta, ordered from Gamasa) adds its
-        // surcharge on top of the area fee. It is the captain's trip out there, so no
-        // free-delivery offer waives it: those waive the area fee and the extra stops.
-        $surcharge = Restaurant::surchargeOf($byRestaurant->map(fn (Collection $lines) => $lines->first()->restaurant));
-        $deliveryBaseFee = round($deliveryBaseFee + $surcharge, 2);
-
-        $extraStopFee = (float) (Setting::query()->where('key', 'delivery.extra_stop_fee')->value('value') ?? 10);
-        $extraStopFeeTotal = round($extraStopFee * max(0, $restaurantCount - 1), 2);
-
-        // doc 107 — 0 is «no offer», never «free from 0»: it made every basket free.
-        $freeDeliveryOver = FreeDeliveryThreshold::of($pricingRule->free_delivery_over ?? null)
-            ?? FreeDeliveryThreshold::of($address->serviceZone->free_delivery_over ?? null);
-        $freeDeliveryApplied = $freeDeliveryOver !== null && $subtotal >= $freeDeliveryOver;
-
-        // «خلي اول اورد للحساب توصيل مجاني» — operator, 2026-09-08. The platform's
-        // own welcome offer, so it sits here beside the zone's own threshold and not
-        // in the promo branch below: there is no code to type and nothing to enter
-        // wrong. It is reported separately from `free_delivery_applied` because the
-        // two are different sentences on `CUS-21` — «طلبك تعدّى الحد» and «أول طلب
-        // لك» — and because only one of them can be true again next week.
-        $firstOrderFree = FirstOrderPerk::appliesTo($user);
-
-        $deliveryFee = $freeDeliveryApplied || $firstOrderFree
-            ? $surcharge
-            : round($deliveryBaseFee + $extraStopFeeTotal, 2);
+        [
+            'distances' => $distances,
+            'max_distance_km' => $maxDistanceKm,
+            'pricing_rule' => $pricingRule,
+            'delivery_base_fee' => $deliveryBaseFee,
+            'surcharge' => $surcharge,
+            'extra_stop_fee' => $extraStopFee,
+            'extra_stop_fee_total' => $extraStopFeeTotal,
+            'free_delivery_applied' => $freeDeliveryApplied,
+            'first_order_free' => $firstOrderFree,
+            'delivery_fee' => $deliveryFee,
+        ] = $this->delivery($user, $address, $byRestaurant->map(fn (Collection $lines) => $lines->first()->restaurant), $subtotal);
 
         // D-63 — the platform service fee. Charged **once per order group**, whatever
         // the basket spans: three restaurants pay it once, exactly like the delivery
@@ -344,6 +306,84 @@ class CheckoutPricer
             // `payment.cash_max_total` — cash pays a basket up to this, 0 = no limit.
             'cash_max_total' => CashLimit::max(),
             'blockers' => $blockers,
+        ];
+    }
+
+    /**
+     * The delivery half of a price, for any set of places and a food subtotal — the
+     * basket's (`price()`) and a pharmacy's quoted prescription (doc 112 D-186), so a
+     * prescription order pays exactly the area fee, surcharge and free-delivery rules a
+     * basket would.
+     *
+     * @param  Collection<int|string, Restaurant>  $restaurants  keyed by restaurant id
+     * @return array{distances: Collection<int|string, float>, max_distance_km: float, pricing_rule: DeliveryPricingRule|null, delivery_base_fee: float, surcharge: float, extra_stop_fee: float, extra_stop_fee_total: float, free_delivery_applied: bool, first_order_free: bool, delivery_fee: float}
+     */
+    public function delivery(User $user, UserAddress $address, Collection $restaurants, float $subtotal): array
+    {
+        $city = $address->city;
+
+        $distances = $restaurants->map(fn (Restaurant $restaurant) => Geo::haversineKm(
+            (float) $restaurant->latitude,
+            (float) $restaurant->longitude,
+            (float) $address->latitude,
+            (float) $address->longitude,
+        ));
+
+        $maxDistanceKm = $distances->max() ?? 0;
+        $restaurantCount = $restaurants->count();
+
+        $pricingRule = null;
+        if ($city->pricing_type->value === 'distance_based') {
+            $pricingRule = DeliveryPricingRule::query()
+                ->where('city_id', $city->id)
+                ->where('is_active', true)
+                ->where(fn ($q) => $q->whereNull('service_zone_id')->orWhere('service_zone_id', $address->service_zone_id))
+                ->where('min_distance_km', '<=', $maxDistanceKm)
+                ->where('max_distance_km', '>=', $maxDistanceKm)
+                ->orderByDesc('service_zone_id')
+                ->first();
+            $deliveryBaseFee = (float) ($pricingRule->fee ?? $address->serviceZone->delivery_fee ?? 0);
+        } else {
+            $deliveryBaseFee = (float) ($address->serviceZone->delivery_fee ?? 0);
+        }
+
+        // doc 97 — a place in another town (New Damietta, ordered from Gamasa) adds its
+        // surcharge on top of the area fee. It is the captain's trip out there, so no
+        // free-delivery offer waives it: those waive the area fee and the extra stops.
+        $surcharge = Restaurant::surchargeOf($restaurants);
+        $deliveryBaseFee = round($deliveryBaseFee + $surcharge, 2);
+
+        $extraStopFee = (float) (Setting::query()->where('key', 'delivery.extra_stop_fee')->value('value') ?? 10);
+        $extraStopFeeTotal = round($extraStopFee * max(0, $restaurantCount - 1), 2);
+
+        // doc 107 — 0 is «no offer», never «free from 0»: it made every basket free.
+        $freeDeliveryOver = FreeDeliveryThreshold::of($pricingRule->free_delivery_over ?? null)
+            ?? FreeDeliveryThreshold::of($address->serviceZone->free_delivery_over ?? null);
+        $freeDeliveryApplied = $freeDeliveryOver !== null && $subtotal >= $freeDeliveryOver;
+
+        // «خلي اول اورد للحساب توصيل مجاني» — operator, 2026-09-08. The platform's
+        // own welcome offer, so it sits here beside the zone's own threshold and not
+        // in the promo branch: there is no code to type and nothing to enter wrong. It
+        // is reported separately from `free_delivery_applied` because the two are
+        // different sentences on `CUS-21` — «طلبك تعدّى الحد» and «أول طلب لك» — and
+        // because only one of them can be true again next week.
+        $firstOrderFree = FirstOrderPerk::appliesTo($user);
+
+        $deliveryFee = $freeDeliveryApplied || $firstOrderFree
+            ? $surcharge
+            : round($deliveryBaseFee + $extraStopFeeTotal, 2);
+
+        return [
+            'distances' => $distances,
+            'max_distance_km' => (float) $maxDistanceKm,
+            'pricing_rule' => $pricingRule,
+            'delivery_base_fee' => $deliveryBaseFee,
+            'surcharge' => $surcharge,
+            'extra_stop_fee' => $extraStopFee,
+            'extra_stop_fee_total' => $extraStopFeeTotal,
+            'free_delivery_applied' => $freeDeliveryApplied,
+            'first_order_free' => $firstOrderFree,
+            'delivery_fee' => $deliveryFee,
         ];
     }
 

@@ -4,9 +4,11 @@ namespace App\Http\Resources\Customer;
 
 use App\Models\StoreCategory;
 use App\Support\Catalog\RatingBadge;
+use App\Support\FreeDeliveryThreshold;
 use App\Support\Geo;
 use App\Support\Locale;
 use App\Support\Media\MediaLibrary;
+use App\Support\Prescriptions\PrescriptionRequests;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -43,6 +45,8 @@ class RestaurantDetailResource extends JsonResource
                 'name' => $this->storeCategory->{"name_{$locale}"},
                 'icon' => $this->storeCategory->icon,
             ]),
+            // doc 112 D-184 — «أرسل الروشتة» on a pharmacy's page.
+            'accepts_prescriptions' => PrescriptionRequests::accepts($this->resource),
             // doc 99 §5 — the true average; an app before 1.0.24 is sent the welcome 5.0
             // here (its only field), and `PublicCache` keeps that body apart.
             'rating_avg' => RatingBadge::ratingAvgFor($this->resource, $request),
@@ -54,7 +58,7 @@ class RestaurantDetailResource extends JsonResource
             'delivery_fee' => $zone?->delivery_fee !== null ? (float) $zone->delivery_fee : null,
             // doc 97 — added to the customer's area fee when this place is in the basket.
             'delivery_surcharge' => (float) $this->delivery_surcharge,
-            'free_delivery_over' => \App\Support\FreeDeliveryThreshold::of($zone?->free_delivery_over),
+            'free_delivery_over' => FreeDeliveryThreshold::of($zone?->free_delivery_over),
             // The shop's own window when it publishes one, the zone's estimate
             // otherwise — see `Restaurant::etaWindow()`.
             'delivery_time_min' => $this->etaWindow()[0],

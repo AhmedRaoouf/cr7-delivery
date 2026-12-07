@@ -10,15 +10,17 @@ use App\Enums\UserType;
 use App\Models\Order;
 use App\Models\User;
 use App\Support\AdminScope;
+use App\Support\Amendments\OrderAmendments;
 use App\Support\AutoAssign;
 use App\Support\BoardQueue;
-use App\Support\Amendments\OrderAmendments;
 use App\Support\DispatchService;
 use App\Support\DriverPresence;
+use App\Support\EarlyOffer;
 use App\Support\ErrandDispatcher;
-use App\Support\OrderDeadlines;
-use App\Support\SettingsCatalog;
 use App\Support\Notifications\NotificationDispatcher;
+use App\Support\OrderDeadlines;
+use App\Support\Prescriptions\PrescriptionRequests;
+use App\Support\SettingsCatalog;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -121,12 +123,14 @@ class TickCommand extends Command
         // nearest captain; the widening sweep below then has nothing to do.
         $this->sweep('auto assign', fn () => app(AutoAssign::class)->sweep());
         // 2026-11-06 — `auto_offer`: the cooking orders that are due are offered.
-        $this->sweep('early offers', fn () => app(\App\Support\EarlyOffer::class)->sweep());
+        $this->sweep('early offers', fn () => app(EarlyOffer::class)->sweep());
         $this->sweep('dispatch rounds', fn () => $this->advanceRounds($dispatch));
         // doc 99 D-172 — a change the customer did not answer goes back to the place,
         // before the accept windows so the window it restarts is read this pass.
         $this->sweep('amendments', fn () => app(OrderAmendments::class)->expireDue());
         $this->sweep('accept windows', fn () => $this->expireAcceptWindows());
+        // doc 112 D-187 — a prescription nobody priced, or a price nobody accepted.
+        $this->sweep('prescriptions', fn () => app(PrescriptionRequests::class)->expireDue());
         // doc 62 §9 — the customer's two deadlines, checked until now only when the
         // customer pressed a button, so an ignored basket sat on the board for ever.
         $this->sweep('confirmations', fn () => OrderDeadlines::expireConfirmations());

@@ -2,10 +2,10 @@
 
 namespace App\Http\Resources\Customer;
 
-use App\Support\Catalog\RatingBadge;
 use App\Support\Amendments\AmendmentPayload;
 use App\Support\Amendments\AmendmentTimeline;
 use App\Support\CancelReasons;
+use App\Support\Catalog\RatingBadge;
 use App\Support\LateCancellationFee;
 use App\Support\Locale;
 use App\Support\OrderParties;
@@ -148,6 +148,8 @@ class OrderGroupDetailResource extends JsonResource
                 'amendment' => ($amendment = $order->latestAmendment()->first()) === null
                     ? null
                     : AmendmentPayload::forCustomer($amendment->setRelation('order', $order)->setRelation('orderGroup', $this->resource), $locale),
+                // doc 112 — the prescription this order came from, for «عرض الروشتة».
+                'prescription_id' => $order->prescription_request_id === null ? null : (int) $order->prescription_request_id,
             ])),
         ];
     }

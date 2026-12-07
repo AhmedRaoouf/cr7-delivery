@@ -1,9 +1,7 @@
 <?php
 
-use App\Http\Controllers\Api\Admin\OrderAmendmentController as AdminOrderAmendmentController;
-use App\Http\Controllers\Api\Customer\OrderAmendmentController as CustomerOrderAmendmentController;
-use App\Http\Controllers\Api\Restaurant\OrderAmendmentController as RestaurantOrderAmendmentController;
 use App\Http\Controllers\Api\Admin\AccountModerationController;
+use App\Http\Controllers\Api\Admin\AttendanceController;
 use App\Http\Controllers\Api\Admin\AuditLogController;
 use App\Http\Controllers\Api\Admin\BannerController as AdminBannerController;
 use App\Http\Controllers\Api\Admin\CaptainApplicationController as AdminCaptainApplicationController;
@@ -25,22 +23,25 @@ use App\Http\Controllers\Api\Admin\LookupController;
 use App\Http\Controllers\Api\Admin\MediaController;
 use App\Http\Controllers\Api\Admin\MediaTagController;
 use App\Http\Controllers\Api\Admin\MenuCategoryController;
+use App\Http\Controllers\Api\Admin\MenuExportController;
 use App\Http\Controllers\Api\Admin\NotificationBroadcastController;
+use App\Http\Controllers\Api\Admin\OrderAmendmentController as AdminOrderAmendmentController;
 use App\Http\Controllers\Api\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\Admin\OrderGroupController as AdminOrderGroupController;
 use App\Http\Controllers\Api\Admin\OtpController as AdminOtpController;
 use App\Http\Controllers\Api\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Api\Admin\PaymentController as AdminPaymentController;
-use App\Http\Controllers\Api\Admin\ReferralController as AdminReferralController;
 use App\Http\Controllers\Api\Admin\PermissionController as AdminPermissionController;
 use App\Http\Controllers\Api\Admin\PlaceGroupController;
 use App\Http\Controllers\Api\Admin\PlaceOrderController;
+use App\Http\Controllers\Api\Admin\PrescriptionController as AdminPrescriptionController;
 use App\Http\Controllers\Api\Admin\PriceRequestController as AdminPriceRequestController;
 use App\Http\Controllers\Api\Admin\ProductController;
 use App\Http\Controllers\Api\Admin\ProductGalleryController;
 use App\Http\Controllers\Api\Admin\ProductOptionController;
 use App\Http\Controllers\Api\Admin\ProductOptionGroupController;
 use App\Http\Controllers\Api\Admin\PromoCodeController;
+use App\Http\Controllers\Api\Admin\ReferralController as AdminReferralController;
 use App\Http\Controllers\Api\Admin\RefundController as AdminRefundController;
 use App\Http\Controllers\Api\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Api\Admin\ReportExportController as AdminReportExportController;
@@ -64,15 +65,18 @@ use App\Http\Controllers\Api\Customer\CheckoutController;
 use App\Http\Controllers\Api\Customer\ComplaintController as CustomerComplaintController;
 use App\Http\Controllers\Api\Customer\ErrandController as CustomerErrandController;
 use App\Http\Controllers\Api\Customer\FavoriteController;
+use App\Http\Controllers\Api\Customer\OrderAmendmentController as CustomerOrderAmendmentController;
 use App\Http\Controllers\Api\Customer\OrderController;
 use App\Http\Controllers\Api\Customer\PaymentController;
-use App\Http\Controllers\Api\Customer\ReferralController as CustomerReferralController;
+use App\Http\Controllers\Api\Customer\PrescriptionController as CustomerPrescriptionController;
 use App\Http\Controllers\Api\Customer\ProductController as CustomerProductController;
 use App\Http\Controllers\Api\Customer\PromoController;
+use App\Http\Controllers\Api\Customer\ReferralController as CustomerReferralController;
 use App\Http\Controllers\Api\Customer\RestaurantController as CustomerRestaurantController;
 use App\Http\Controllers\Api\Customer\ScheduledOrderController as CustomerScheduledOrderController;
 use App\Http\Controllers\Api\Customer\SearchController;
 use App\Http\Controllers\Api\Driver\DocumentController as DriverOwnDocumentController;
+use App\Http\Controllers\Api\Driver\DriverAttendanceController;
 use App\Http\Controllers\Api\Driver\DriverMeController;
 use App\Http\Controllers\Api\Driver\EarningsController as DriverEarningsController;
 use App\Http\Controllers\Api\Driver\ErrandController as DriverErrandController;
@@ -81,9 +85,12 @@ use App\Http\Controllers\Api\Driver\OrderController as DriverOrderController;
 use App\Http\Controllers\Api\Driver\TripController as DriverTripController;
 use App\Http\Controllers\Api\Restaurant\CategoryController as RestaurantCategoryController;
 use App\Http\Controllers\Api\Restaurant\ComplaintController as RestaurantComplaintController;
+use App\Http\Controllers\Api\Restaurant\CuisineController as RestaurantCuisineController;
 use App\Http\Controllers\Api\Restaurant\DirectOrderController as RestaurantDirectOrderController;
 use App\Http\Controllers\Api\Restaurant\MediaPickerController as RestaurantMediaPickerController;
+use App\Http\Controllers\Api\Restaurant\OrderAmendmentController as RestaurantOrderAmendmentController;
 use App\Http\Controllers\Api\Restaurant\OrderController as RestaurantOrderController;
+use App\Http\Controllers\Api\Restaurant\PrescriptionController as RestaurantPrescriptionController;
 use App\Http\Controllers\Api\Restaurant\PriceRequestController as RestaurantPriceRequestController;
 use App\Http\Controllers\Api\Restaurant\ProductController as RestaurantProductController;
 use App\Http\Controllers\Api\Restaurant\ProductGalleryController as RestaurantProductGalleryController;
@@ -99,7 +106,6 @@ use App\Http\Controllers\Api\Shared\CaptainApplicationController;
 use App\Http\Controllers\Api\Shared\CityController as SharedCityController;
 use App\Http\Controllers\Api\Shared\ConfigController;
 use App\Http\Controllers\Api\Shared\CuisineController as SharedCuisineController;
-use App\Http\Controllers\Api\Restaurant\CuisineController as RestaurantCuisineController;
 use App\Http\Controllers\Api\Shared\DeviceController;
 use App\Http\Controllers\Api\Shared\FaqController;
 use App\Http\Controllers\Api\Shared\GeoController;
@@ -300,6 +306,15 @@ Route::prefix('v1')->group(function () {
         Route::get('/orders/{orderGroup}/amendment', [CustomerOrderAmendmentController::class, 'show']);
         Route::post('/orders/{orderGroup}/amendments/{amendment}/accept', [CustomerOrderAmendmentController::class, 'accept'])->middleware('throttle:30,1');
         Route::post('/orders/{orderGroup}/amendments/{amendment}/reject', [CustomerOrderAmendmentController::class, 'reject'])->middleware('throttle:30,1');
+        // doc 112 — «ابعت الروشتة للصيدلية». The send is throttled per minute here and per
+        // day / open count in `PrescriptionRequests` (D-184).
+        Route::post('/prescriptions', [CustomerPrescriptionController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('/prescriptions', [CustomerPrescriptionController::class, 'index']);
+        Route::get('/prescriptions/{prescription}', [CustomerPrescriptionController::class, 'show']);
+        Route::get('/prescriptions/{prescription}/images/{index}', [CustomerPrescriptionController::class, 'image'])->whereNumber('index');
+        Route::post('/prescriptions/{prescription}/accept', [CustomerPrescriptionController::class, 'accept'])->middleware('throttle:30,1');
+        Route::post('/prescriptions/{prescription}/decline', [CustomerPrescriptionController::class, 'decline'])->middleware('throttle:30,1');
+        Route::post('/prescriptions/{prescription}/cancel', [CustomerPrescriptionController::class, 'cancel'])->middleware('throttle:30,1');
 
         Route::get('/orders/{orderGroup}/payment', [PaymentController::class, 'show']);
         Route::post('/orders/{orderGroup}/payment/proof', [PaymentController::class, 'submitProof']);
@@ -358,6 +373,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
         Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
         Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+        // doc 112 D-185 — both decline lists, in the request's language.
+        Route::get('/prescription-reasons', [CustomerPrescriptionController::class, 'reasons']);
     });
 
     // Catalog browsing — public within the customer app, no auth required (matches doc 08 §4 grouping).
@@ -406,6 +423,12 @@ Route::prefix('v1')->group(function () {
         // doc 99 D-172 — «اقتراح تعديل», and taking it back.
         Route::post('/orders/{order}/amendments', [RestaurantOrderAmendmentController::class, 'store']);
         Route::delete('/orders/{order}/amendments/{amendment}', [RestaurantOrderAmendmentController::class, 'destroy']);
+        // doc 112 — «الروشتات»: the pharmacy prices a prescription or declines it.
+        Route::get('/prescriptions', [RestaurantPrescriptionController::class, 'index']);
+        Route::get('/prescriptions/{prescription}', [RestaurantPrescriptionController::class, 'show']);
+        Route::get('/prescriptions/{prescription}/images/{index}', [RestaurantPrescriptionController::class, 'image'])->whereNumber('index');
+        Route::post('/prescriptions/{prescription}/quote', [RestaurantPrescriptionController::class, 'quote'])->middleware('throttle:30,1');
+        Route::post('/prescriptions/{prescription}/decline', [RestaurantPrescriptionController::class, 'decline'])->middleware('throttle:30,1');
 
         Route::get('/categories', [RestaurantCategoryController::class, 'index']);
         // Doc 77 — PUTs, so `order` never collides with `{category}`'s PATCH/DELETE.
@@ -493,7 +516,7 @@ Route::prefix('v1')->group(function () {
     Route::prefix('driver')->middleware(['auth:sanctum', 'client.type', 'account.active', 'password.fresh', 'type:driver', 'throttle.account', 'driver.presence'])->group(function () {
         Route::get('/me', [DriverMeController::class, 'show']);
         // doc 99 §2 — D-170: the captain's own day.
-        Route::get('/attendance/today', [\App\Http\Controllers\Api\Driver\DriverAttendanceController::class, 'today']);
+        Route::get('/attendance/today', [DriverAttendanceController::class, 'today']);
         Route::post('/status', [DriverMeController::class, 'status']);
         Route::post('/location', [DriverMeController::class, 'location']);
 
@@ -635,7 +658,7 @@ Route::prefix('v1')->group(function () {
         // Doc 77 — reading a place's sections needs only `products.view`: `ADM-13` builds
         // its category column, filter and the product form's picker from it, and a
         // look-only admin got an empty list and a form that could not be saved.
-        Route::get('/restaurants/{restaurant}/menu/export', \App\Http\Controllers\Api\Admin\MenuExportController::class)->middleware('permission:products.view');
+        Route::get('/restaurants/{restaurant}/menu/export', MenuExportController::class)->middleware('permission:products.view');
         Route::get('/restaurants/{restaurant}/categories', [MenuCategoryController::class, 'index'])->middleware('permission:products.view')->scopeBindings();
 
         Route::middleware('permission:restaurants.manage_menu')->scopeBindings()->group(function () {
@@ -695,9 +718,9 @@ Route::prefix('v1')->group(function () {
         // Drivers
         Route::middleware('permission:drivers.view')->group(function () {
             // doc 99 §2 — D-170, `ADM-59` «الحضور».
-            Route::get('/attendance', [\App\Http\Controllers\Api\Admin\AttendanceController::class, 'index']);
-            Route::get('/attendance/export', [\App\Http\Controllers\Api\Admin\AttendanceController::class, 'export']);
-            Route::get('/drivers/{driver}/attendance', [\App\Http\Controllers\Api\Admin\AttendanceController::class, 'show']);
+            Route::get('/attendance', [AttendanceController::class, 'index']);
+            Route::get('/attendance/export', [AttendanceController::class, 'export']);
+            Route::get('/drivers/{driver}/attendance', [AttendanceController::class, 'show']);
             Route::get('/drivers', [DriverController::class, 'index']);
             // Before `/drivers/{driver}`, or `finance` binds as a captain id and 404s.
             Route::get('/finance/drivers', [DriverFinanceController::class, 'index']);
@@ -797,6 +820,11 @@ Route::prefix('v1')->group(function () {
             Route::get('/errands', [AdminErrandController::class, 'index']);
             Route::get('/errands/{errand}', [AdminErrandController::class, 'show']);
             Route::get('/errands/{errand}/eligible-drivers', [AdminErrandController::class, 'eligibleDrivers']);
+
+            // doc 112 D-188 — read-only.
+            Route::get('/prescriptions', [AdminPrescriptionController::class, 'index']);
+            Route::get('/prescriptions/{prescription}', [AdminPrescriptionController::class, 'show']);
+            Route::get('/prescriptions/{prescription}/images/{index}', [AdminPrescriptionController::class, 'image'])->whereNumber('index');
         });
         // `orders.force_status`, not `orders.update_status` — the latter does not exist
         // in the catalogue, and `permission:` on a name nothing grants denies everybody.

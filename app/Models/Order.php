@@ -19,7 +19,7 @@ class Order extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'order_group_id', 'origin', 'created_by_restaurant_user_id', 'guest_customer_name',
+        'order_group_id', 'prescription_request_id', 'origin', 'created_by_restaurant_user_id', 'guest_customer_name',
         'guest_customer_phone', 'guest_customer_phone_alt', 'declared_items_text',
         'declared_order_value', 'food_payment', 'order_number', 'group_sequence',
         'idempotency_key', 'user_id', 'restaurant_id', 'driver_id', 'city_id',

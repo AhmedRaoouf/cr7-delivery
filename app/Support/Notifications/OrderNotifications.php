@@ -143,6 +143,13 @@ class OrderNotifications
             return;
         }
 
+        // doc 112 D-186 — an accepted prescription quote: the pharmacy already answered it
+        // (the order is accepted in the same transaction), so no «طلب جديد» ring. Both
+        // sides are told by `PrescriptionNotifications` and the status moves that follow.
+        if ($order->prescription_request_id !== null) {
+            return;
+        }
+
         /*
          * 🔴 Two defects in one line, both invisible in production.
          *

@@ -500,6 +500,30 @@ final class SettingsCatalog
                 ],
             ],
             [
+                // doc 112 D-187 — «ابعت الروشتة للصيدلية».
+                'key' => 'prescriptions',
+                'title_ar' => 'الروشتات',
+                'title_en' => 'Prescriptions',
+                'fields' => [
+                    ['key' => 'prescriptions.enabled', 'type' => 'bool', 'default' => true,
+                        'label_ar' => 'السماح بإرسال الروشتات إلى الصيدليات', 'label_en' => 'Allow sending prescriptions to pharmacies',
+                        'helper_ar' => 'عند الإيقاف لا تُرسل روشتات جديدة، وتكمل المفتوحة مهلتها.',
+                        'helper_en' => 'When off, no new prescriptions are sent; open ones run out their time.'],
+                    ['key' => 'prescriptions.pharmacy_response_minutes', 'type' => 'int', 'default' => 30, 'min' => 5, 'max' => 240,
+                        'suffix_ar' => 'دقيقة', 'suffix_en' => 'min',
+                        'label_ar' => 'مهلة رد الصيدلية', 'label_en' => 'Time for the pharmacy to answer',
+                        'helper_ar' => 'بعدها تنتهي الروشتة ويُبلَّغ العميل.', 'helper_en' => 'Then the request expires and the customer is told.'],
+                    ['key' => 'prescriptions.quote_valid_minutes', 'type' => 'int', 'default' => 60, 'min' => 5, 'max' => 720,
+                        'suffix_ar' => 'دقيقة', 'suffix_en' => 'min',
+                        'label_ar' => 'مدة صلاحية عرض السعر', 'label_en' => 'How long a price stays valid',
+                        'helper_ar' => 'بعدها ينتهي العرض إذا لم يقبله العميل.', 'helper_en' => 'Then the price expires if the customer has not accepted it.'],
+                    ['key' => 'prescriptions.max_open_per_customer', 'type' => 'int', 'default' => 3, 'min' => 1, 'max' => 10,
+                        'label_ar' => 'أقصى عدد روشتات مفتوحة للعميل', 'label_en' => 'Most open prescriptions per customer'],
+                    ['key' => 'prescriptions.daily_limit_per_customer', 'type' => 'int', 'default' => 10, 'min' => 1, 'max' => 50,
+                        'label_ar' => 'أقصى عدد روشتات للعميل خلال ‪24‬ ساعة', 'label_en' => 'Most prescriptions per customer in 24 hours'],
+                ],
+            ],
+            [
                 // Doc 87 — also edited, with the pinned places, on «ترتيب الأماكن».
                 'key' => 'catalog',
                 'title_ar' => 'الأماكن والأسعار',

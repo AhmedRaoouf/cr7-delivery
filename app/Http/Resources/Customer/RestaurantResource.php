@@ -4,9 +4,11 @@ namespace App\Http\Resources\Customer;
 
 use App\Models\StoreCategory;
 use App\Support\Catalog\RatingBadge;
+use App\Support\FreeDeliveryThreshold;
 use App\Support\Geo;
 use App\Support\Locale;
 use App\Support\Media\MediaLibrary;
+use App\Support\Prescriptions\PrescriptionRequests;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -42,10 +44,12 @@ class RestaurantResource extends JsonResource
             'rating_badge' => RatingBadge::for($this->resource),
             // doc 99 §8 — D-176: rows (`list`) or the two-column shelf (`grid`).
             'product_layout' => StoreCategory::layoutOf($this->storeCategory),
+            // doc 112 D-184 — a pharmacy takes prescriptions.
+            'accepts_prescriptions' => $this->whenLoaded('storeCategory', fn () => PrescriptionRequests::accepts($this->resource), false),
             'delivery_fee' => $zone?->delivery_fee !== null ? (float) $zone->delivery_fee : null,
             // doc 97 — added to the customer's area fee when this place is in the basket.
             'delivery_surcharge' => (float) $this->delivery_surcharge,
-            'free_delivery_over' => \App\Support\FreeDeliveryThreshold::of($zone?->free_delivery_over),
+            'free_delivery_over' => FreeDeliveryThreshold::of($zone?->free_delivery_over),
             // The shop's own window when it publishes one, the zone's estimate
             // otherwise — see `Restaurant::etaWindow()`.
             'delivery_time_min' => $this->etaWindow()[0],

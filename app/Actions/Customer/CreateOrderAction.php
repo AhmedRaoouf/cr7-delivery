@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\OrderGroup;
 use App\Models\PromoCode;
 use App\Models\User;
+use App\Models\UserAddress;
 use App\Support\BusinessTime;
 use App\Support\Catalog\LinePrice;
 use App\Support\CheckoutAddress;
@@ -65,21 +66,7 @@ class CreateOrderAction
             throw $promoRefusal;
         }
 
-        $addressSnapshot = [
-            'address_id' => $address->id,
-            'label' => $address->label?->value ?? $address->label,
-            'title' => $address->title,
-            'street' => $address->street,
-            'building' => $address->building,
-            'floor' => $address->floor,
-            'apartment' => $address->apartment,
-            'landmark' => $address->landmark,
-            'area' => $address->serviceZone?->name_ar,
-            'area_en' => $address->serviceZone?->name_en,
-            'city' => $address->city?->name_ar,
-            'zone_id' => $address->service_zone_id,
-            'city_id' => $address->city_id,
-        ];
+        $addressSnapshot = self::addressSnapshot($address);
 
         return DB::transaction(function () use ($user, $cart, $data, $idempotencyKey, $address, $quote, $addressSnapshot) {
             $group = OrderGroup::create([
@@ -282,5 +269,31 @@ class CreateOrderAction
 
             return $group->load(['orders.restaurant', 'payment']);
         });
+    }
+
+    /**
+     * D-101 — the address as it was typed, frozen onto the order. Shared with a
+     * prescription's order (doc 112), so both read the same on every screen.
+     *
+     * @param  UserAddress  $address  with `serviceZone` and `city` loaded
+     * @return array<string, mixed>
+     */
+    public static function addressSnapshot(UserAddress $address): array
+    {
+        return [
+            'address_id' => $address->id,
+            'label' => $address->label?->value ?? $address->label,
+            'title' => $address->title,
+            'street' => $address->street,
+            'building' => $address->building,
+            'floor' => $address->floor,
+            'apartment' => $address->apartment,
+            'landmark' => $address->landmark,
+            'area' => $address->serviceZone?->name_ar,
+            'area_en' => $address->serviceZone?->name_en,
+            'city' => $address->city?->name_ar,
+            'zone_id' => $address->service_zone_id,
+            'city_id' => $address->city_id,
+        ];
     }
 }

@@ -139,6 +139,12 @@ class Restaurant extends Model
         return $this->belongsTo(ServiceZone::class);
     }
 
+    /** doc 112 — the prescriptions customers sent this pharmacy. */
+    public function prescriptionRequests(): HasMany
+    {
+        return $this->hasMany(PrescriptionRequest::class);
+    }
+
     public function storeCategory(): BelongsTo
     {
         return $this->belongsTo(StoreCategory::class);

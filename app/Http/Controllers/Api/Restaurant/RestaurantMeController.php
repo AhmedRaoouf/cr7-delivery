@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api\Restaurant;
 
 use App\Enums\MediaField;
+use App\Enums\PrescriptionStatus;
 use App\Http\Controllers\Concerns\HandlesUploads;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Restaurant\UpdateRestaurantMeRequest;
 use App\Support\ApiResponse;
+use App\Support\Prescriptions\PrescriptionRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,6 +26,12 @@ class RestaurantMeController extends Controller
             'is_open_now' => $restaurant->isOpenNow(),
             'is_24_7' => (bool) $restaurant->is_24_7,
             'pending_count' => $restaurant->orders()->where('status', 'pending')->count(),
+            // doc 112 — the dashboard draws «الروشتات» for a pharmacy only.
+            'store_category_slug' => $restaurant->storeCategory?->slug,
+            'accepts_prescriptions' => PrescriptionRequests::accepts($restaurant),
+            'pending_prescriptions_count' => PrescriptionRequests::isPharmacy($restaurant)
+                ? $restaurant->prescriptionRequests()->where('status', PrescriptionStatus::Pending->value)->count()
+                : 0,
         ]);
     }
 

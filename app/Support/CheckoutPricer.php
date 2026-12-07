@@ -10,6 +10,7 @@ use App\Models\DeliveryPricingRule;
 use App\Models\Order;
 use App\Models\OrderGroup;
 use App\Models\PromoCode;
+use App\Models\Referral;
 use App\Models\Restaurant;
 use App\Models\Setting;
 use App\Models\User;
@@ -111,6 +112,8 @@ class CheckoutPricer
         $discountAmount = 0.0;
         $promoModel = null;
         $promoFreeDelivery = false;
+        // doc 111 D-182 — a friend's invite code typed in the same field.
+        $referral = null;
         // doc 96 — the places the discount is taken from. Every place in the basket
         // unless the code names its own; a code for تكة in a basket with معروف takes its
         // percentage from تكة's dishes and only تكة's share carries it.
@@ -119,7 +122,28 @@ class CheckoutPricer
         if ($promoCode) {
             [$promoModel, $promoValid, $promoReason] = $this->resolvePromo($promoCode, $user, $address, $restaurantSubtotals);
 
-            if ($promoModel && $promoValid) {
+            // doc 111 D-182 — no promo code has this text: it may be a customer's invite
+            // code. The discount is the platform's (`cost_bearer = platform`), off the food
+            // of every place in the basket, and it reads on every screen as a promo does.
+            $referrer = $promoModel === null ? Referrals::referrerFor($promoCode) : null;
+
+            if ($referrer !== null) {
+                $refusal = Referrals::refusal($user, $referrer, $subtotal);
+
+                if ($refusal === null) {
+                    $discountAmount = Referrals::discountOn($subtotal);
+                    $referral = ['referrer_id' => $referrer->id, 'code' => $referrer->referral_code, 'discount' => $discountAmount];
+                    $promo = [
+                        'code' => $referrer->referral_code,
+                        'title' => 'خصم كود الدعوة',
+                        'valid' => true,
+                        'restaurant_ids' => [],
+                        'kind' => 'referral',
+                    ];
+                } else {
+                    $promo = ['code' => $promoCode, 'title' => null, 'valid' => false, 'reason' => $refusal, 'kind' => 'referral'];
+                }
+            } elseif ($promoModel && $promoValid) {
                 $discountedIds = self::discountedIds($promoModel, $restaurantSubtotals);
 
                 if ($promoModel->type->value === 'free_delivery') {
@@ -134,9 +158,10 @@ class CheckoutPricer
                     'title' => $promoModel->title_ar,
                     'valid' => true,
                     'restaurant_ids' => $promoModel->restaurantIds(),
+                    'kind' => 'promo',
                 ];
             } else {
-                $promo = ['code' => $promoCode, 'title' => null, 'valid' => false, 'reason' => $promoReason];
+                $promo = ['code' => $promoCode, 'title' => null, 'valid' => false, 'reason' => $promoReason, 'kind' => 'promo'];
             }
         }
 
@@ -303,6 +328,9 @@ class CheckoutPricer
             'discount_amount' => $discountAmount,
             'promo' => $promo,
             'promo_code_id' => $promoModel?->id,
+            // doc 111 D-182 — why `discount_amount` is not zero: `promo` or `referral`.
+            'discount_reason' => $discountAmount > 0 ? ($referral !== null ? 'referral' : 'promo') : null,
+            'referral' => $referral,
             'total' => $total,
             'dispatch_mode' => 'driver_per_restaurant',
             'separate_deliveries_warning' => $restaurantCount > 1,
@@ -365,6 +393,37 @@ class CheckoutPricer
         return $promo;
     }
 
+    /**
+     * doc 111 D-182 — `POST /promo/validate` for an invite code: null when the text is a
+     * promo code or nobody's invite code (the promo path answers then), the discount when it
+     * applies, and the refusal — in the promo error shape — when it does not.
+     *
+     * @return array{code: string, discount: float}|null
+     *
+     * @throws ApiException
+     */
+    public function validateReferral(User $user, Cart $cart, string $code): ?array
+    {
+        if (PromoCode::query()->where('code', trim($code))->where('is_active', true)->exists()) {
+            return null;
+        }
+
+        $referrer = Referrals::referrerFor($code);
+
+        if ($referrer === null) {
+            return null;
+        }
+
+        $subtotal = round($this->restaurantSubtotals($cart)->sum(), 2);
+        $refusal = Referrals::refusal($user, $referrer, $subtotal);
+
+        if ($refusal !== null) {
+            throw new ApiException($refusal, Referrals::message($refusal), 422);
+        }
+
+        return ['code' => (string) $referrer->referral_code, 'discount' => Referrals::discountOn($subtotal)];
+    }
+
     /** @return array{0: ?PromoCode, 1: bool, 2: ?string} */
     private function resolvePromo(string $code, User $user, UserAddress $address, Collection $restaurantSubtotals): array
     {
@@ -372,6 +431,11 @@ class CheckoutPricer
 
         if (! $promo) {
             return [null, false, 'promo_invalid'];
+        }
+
+        // doc 111 D-182 — an inviter's reward code is theirs alone.
+        if (! $promo->isUsableBy($user)) {
+            return [$promo, false, 'promo_invalid'];
         }
 
         if (($promo->starts_at && $promo->starts_at->isFuture()) || ($promo->ends_at && $promo->ends_at->isPast())) {
@@ -573,6 +637,10 @@ class CheckoutPricer
             if ($discountedIds !== [] && $base >= (float) $promo->min_order_value) {
                 $discountAmount = self::discountOn($promo, $byRestaurant);
             }
+        } elseif ((float) $group->discount_amount > 0
+            && ($referral = Referral::query()->where('order_group_id', $group->id)->where('status', '!=', Referral::VOID)->first()) !== null) {
+            // doc 111 D-182 — the friend's discount as it was given, never more than the food.
+            $discountAmount = round(max(0.0, min((float) $referral->friend_discount, $byRestaurant->sum())), 2);
         }
 
         $deliveryFee = round((float) $group->delivery_fee, 2);

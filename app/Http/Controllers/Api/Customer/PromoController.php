@@ -24,6 +24,22 @@ class PromoController extends Controller
         $address = UserAddress::query()->where('user_id', $user->id)->findOrFail($validated['address_id']);
         $cart = $user->cart()->firstOrCreate([]);
 
+        // doc 111 D-182 — a friend's invite code typed in the same field. Handed over as a
+        // fixed sum off, the shape every app build already draws as a promo line.
+        if (($referral = $pricer->validateReferral($user, $cart, $validated['code'])) !== null) {
+            return ApiResponse::success([
+                'code' => $referral['code'],
+                'title' => 'خصم كود الدعوة',
+                'type' => PromoType::Fixed,
+                'value' => $referral['discount'],
+                'max_discount' => null,
+                'discount' => $referral['discount'],
+                'restaurant_ids' => [],
+                'valid' => true,
+                'kind' => 'referral',
+            ]);
+        }
+
         $promo = $pricer->validatePromo($user, $cart, $address, $validated['code']);
         $subtotals = $pricer->restaurantSubtotals($cart);
         $discount = CheckoutPricer::discountOn($promo, $subtotals);
@@ -44,6 +60,7 @@ class PromoController extends Controller
             'discount' => $discount,
             'restaurant_ids' => $promo->restaurantIds(),
             'valid' => true,
+            'kind' => 'promo',
         ]);
     }
 }

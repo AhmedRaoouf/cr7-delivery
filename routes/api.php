@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\Admin\OrderGroupController as AdminOrderGroupContro
 use App\Http\Controllers\Api\Admin\OtpController as AdminOtpController;
 use App\Http\Controllers\Api\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Api\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Api\Admin\ReferralController as AdminReferralController;
 use App\Http\Controllers\Api\Admin\PermissionController as AdminPermissionController;
 use App\Http\Controllers\Api\Admin\PlaceGroupController;
 use App\Http\Controllers\Api\Admin\PlaceOrderController;
@@ -65,6 +66,7 @@ use App\Http\Controllers\Api\Customer\ErrandController as CustomerErrandControll
 use App\Http\Controllers\Api\Customer\FavoriteController;
 use App\Http\Controllers\Api\Customer\OrderController;
 use App\Http\Controllers\Api\Customer\PaymentController;
+use App\Http\Controllers\Api\Customer\ReferralController as CustomerReferralController;
 use App\Http\Controllers\Api\Customer\ProductController as CustomerProductController;
 use App\Http\Controllers\Api\Customer\PromoController;
 use App\Http\Controllers\Api\Customer\RestaurantController as CustomerRestaurantController;
@@ -268,6 +270,8 @@ Route::prefix('v1')->group(function () {
 
         Route::post('/checkout/quote', [CheckoutController::class, 'quote']);
         Route::post('/promo/validate', [PromoController::class, 'validate']);
+        // doc 111 D-182 — «ادعي صاحبك واكسب»: the customer's own invite code and rewards.
+        Route::get('/me/referral', [CustomerReferralController::class, 'show']);
 
         Route::post('/orders', [OrderController::class, 'store']);
 
@@ -846,6 +850,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/promo-codes/suggest', [PromoCodeController::class, 'suggest'])->middleware('permission:promos.view');
         Route::get('/promo-codes/{promoCode}', [PromoCodeController::class, 'show'])->middleware('permission:promos.view');
         Route::get('/promo-codes/{promoCode}/usages', [PromoCodeController::class, 'usages'])->middleware('permission:promos.view');
+        // doc 111 D-182 — «الدعوات»: who invited whom, and the reward it earned.
+        Route::get('/referrals', [AdminReferralController::class, 'index'])->middleware('permission:promos.view');
         Route::post('/promo-codes', [PromoCodeController::class, 'store']);
         Route::patch('/promo-codes/{promoCode}', [PromoCodeController::class, 'update']);
         Route::delete('/promo-codes/{promoCode}', [PromoCodeController::class, 'destroy'])->middleware('permission:promos.manage');

@@ -134,6 +134,35 @@ final class SettingsCatalog
                 ],
             ],
             [
+                // doc 111 D-182 — «مشاركة الكود من العميل لحد من اصحابه وياخد خصم». Read by
+                // `Referrals`. The friend's discount is the platform's, never the place's.
+                'key' => 'referral',
+                'title_ar' => 'كود الدعوة',
+                'title_en' => 'Invite a friend',
+                'fields' => [
+                    ['key' => 'referral.enabled', 'type' => 'bool', 'default' => true, 'public' => true,
+                        'label_ar' => 'تفعيل كود الدعوة', 'label_en' => 'Invite codes on',
+                        'helper_ar' => 'عند إيقافه تختفي شاشة «ادعي صاحبك» ولا يُقبل أي كود دعوة عند الدفع.',
+                        'helper_en' => 'Off, the invite screen disappears and no invite code is accepted at checkout.'],
+                    ['key' => 'referral.friend_discount', 'type' => 'decimal', 'default' => 25, 'min' => 0, 'max' => 1000,
+                        'suffix_ar' => 'ج.م', 'suffix_en' => 'EGP', 'public' => true,
+                        'label_ar' => 'خصم الصديق على أول طلب', 'label_en' => "The friend's discount on their first order",
+                        'helper_ar' => 'يُخصم من قيمة الأكل ولا ينزل الإجمالي عن صفر. تتحمّله المنصة.',
+                        'helper_en' => 'Taken off the food, never below zero. Paid by the platform.'],
+                    ['key' => 'referral.min_order_value', 'type' => 'decimal', 'default' => 100, 'min' => 0, 'max' => 10000,
+                        'suffix_ar' => 'ج.م', 'suffix_en' => 'EGP', 'public' => true,
+                        'label_ar' => 'أقل قيمة لطلب الصديق', 'label_en' => "Smallest order the friend's code applies to"],
+                    ['key' => 'referral.referrer_reward', 'type' => 'decimal', 'default' => 25, 'min' => 0, 'max' => 1000,
+                        'suffix_ar' => 'ج.م', 'suffix_en' => 'EGP', 'public' => true,
+                        'label_ar' => 'مكافأة صاحب الكود', 'label_en' => 'Reward for the inviter',
+                        'helper_ar' => 'كود خصم شخصي يصله عند توصيل أول طلب لصديقه.',
+                        'helper_en' => "A personal promo code, sent when the friend's first order is delivered."],
+                    ['key' => 'referral.reward_valid_days', 'type' => 'int', 'default' => 30, 'min' => 1, 'max' => 365,
+                        'suffix_ar' => 'يوم', 'suffix_en' => 'days',
+                        'label_ar' => 'صلاحية كود المكافأة', 'label_en' => 'Reward code lifetime'],
+                ],
+            ],
+            [
                 // doc 103 / doc 104 — the statement of a place on a commission. Each place
                 // carries its own start and may carry its own length (`ADM-12`); this is
                 // the length when it names none.

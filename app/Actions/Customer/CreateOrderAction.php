@@ -17,6 +17,7 @@ use App\Support\CheckoutAddress;
 use App\Support\CheckoutPricer;
 use App\Support\OrderNumber;
 use App\Support\Otp;
+use App\Support\Referrals;
 use App\Support\ReviewAccess;
 use App\Support\SettingsCatalog;
 use Illuminate\Support\Facades\DB;
@@ -115,6 +116,18 @@ class CreateOrderAction
 
             $groupNumber = OrderNumber::forGroup($group->id);
             $group->update(['group_number' => $groupNumber]);
+
+            // doc 111 D-182 — the friend's first basket on an invite code. Checked again under
+            // the row lock: two baskets a second apart must not both take the discount.
+            if (($referral = $quote['referral'] ?? null) !== null) {
+                $friend = User::query()->whereKey($user->id)->lockForUpdate()->first();
+
+                if ($friend->referred_by_user_id !== null) {
+                    throw new ApiException(Referrals::NOT_FIRST_ORDER, Referrals::message(Referrals::NOT_FIRST_ORDER), 422);
+                }
+
+                Referrals::record($user, User::query()->findOrFail($referral['referrer_id']), $referral['code'], $group, $referral['discount']);
+            }
 
             // doc 103 — a code whose cost the place agreed to bear.
             $placeBearsDiscount = $quote['promo_code_id'] !== null

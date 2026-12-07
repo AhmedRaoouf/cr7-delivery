@@ -278,6 +278,13 @@ class NotificationCopy
             'en' => ['Your complaint {ticket} is closed', '{outcome}'],
         ],
 
+        // ------------------------------------------- invite a friend (doc 111 D-182)
+        // The operator's own sentence, Egyptian as he wrote it for the push.
+        'referral.rewarded' => [
+            'ar' => ['صاحبك طلب أول أوردر 🎉', 'خد كود خصم {amount} ج.م: {code}'],
+            'en' => ['Your friend placed their first order 🎉', 'Here is {amount} EGP off: {code}'],
+        ],
+
         // ------------------------------------- account moderation (D-73)
         // Sent before the tokens are deleted, or the person never learns why the app
         // stopped letting them in.

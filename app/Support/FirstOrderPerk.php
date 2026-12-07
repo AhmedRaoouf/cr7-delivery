@@ -61,7 +61,17 @@ class FirstOrderPerk
             return false;
         }
 
-        return ! Order::query()
+        return ! self::hasBeenServed($user);
+    }
+
+    /**
+     * Whether this account has an order that reached a kitchen — delivered, or on its way.
+     * The same line whatever is asking: the free first delivery here, and the invite code
+     * of doc 111 D-182, which is for a first order too.
+     */
+    public static function hasBeenServed(User $user): bool
+    {
+        return Order::query()
             ->where('user_id', $user->id)
             ->whereIn('status', array_map(static fn (OrderStatus $s) => $s->value, self::SPENT))
             ->exists();

@@ -18,6 +18,8 @@ class PromoCode extends Model
         'min_order_value', 'usage_limit_total', 'usage_limit_per_user',
         'first_order_only', 'restrict_city_ids', 'restrict_zone_ids',
         'restrict_restaurant_ids', 'cost_bearer', 'starts_at', 'ends_at', 'is_active',
+        // doc 111 D-182 — a code only this account may use (an inviter's reward).
+        'owner_user_id',
     ];
 
     protected function casts(): array
@@ -67,6 +69,12 @@ class PromoCode extends Model
         $ids = $this->restaurantIds();
 
         return $ids === [] || in_array($restaurantId, $ids, true);
+    }
+
+    /** doc 111 D-182 — a personal code; null is everyone's. */
+    public function isUsableBy(\App\Models\User $user): bool
+    {
+        return $this->owner_user_id === null || (int) $this->owner_user_id === (int) $user->id;
     }
 
     public function usages(): HasMany

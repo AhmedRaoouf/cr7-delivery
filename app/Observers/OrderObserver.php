@@ -10,6 +10,7 @@ use App\Support\Amendments\OrderAmendments;
 use App\Support\BasketFees;
 use App\Support\Catalog\SalesCounters;
 use App\Support\DriverTrip;
+use App\Support\Referrals;
 use App\Support\Notifications\OrderNotifications;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -80,6 +81,10 @@ class OrderObserver
             $this->recountSales($order);
         }
 
+        if ($order->wasChanged('status') && in_array($order->status, [OrderStatus::Delivered, OrderStatus::Cancelled], true)) {
+            $this->settleReferral($order);
+        }
+
         $previous = $order->getOriginal('status');
         $previousStatus = match (true) {
             $previous instanceof \BackedEnum => (string) $previous->value,
@@ -105,6 +110,21 @@ class OrderObserver
     {
         try {
             SalesCounters::refreshForOrder($order);
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /**
+     * doc 111 D-182 — a friend's first basket that is over: delivered rewards the inviter,
+     * all cancelled voids it. Wrapped like the counters: a delivery is never refused because
+     * a reward could not be written.
+     */
+    private function settleReferral(Order $order): void
+    {
+        try {
+            // Its own savepoint: a failure here rolls back the reward, not the delivery.
+            DB::transaction(fn () => Referrals::settle($order));
         } catch (Throwable $e) {
             report($e);
         }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Customer;
 
+use App\Support\CancelReasons;
 use App\Support\Catalog\RatingBadge;
 use App\Support\Locale;
 use App\Support\RatingState;
@@ -33,6 +34,8 @@ class OrderGroupListResource extends JsonResource
             ])->values(),
             // «طلباتي» offers the rating too, and it has to agree with the receipt.
             ...RatingState::for($this->resource),
+            // doc 111 D-183 — the cancelled row says who and why.
+            ...CancelReasons::forGroup($this->orders, 'customer'),
         ];
     }
 }

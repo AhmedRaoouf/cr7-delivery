@@ -4,6 +4,7 @@ namespace App\Http\Resources\Admin;
 
 use App\Http\Resources\Shared\PaymentProofResource;
 use App\Support\AutoAssign;
+use App\Support\CancelReasons;
 use App\Support\Amendments\AmendmentPayload;
 use App\Support\OrderParties;
 use App\Support\OrderStages;
@@ -17,7 +18,10 @@ class OrderResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            ...$this->resource->toArray(),
+            ...array_diff_key($this->resource->toArray(), ['cancelled_history' => true]),
+            // doc 111 D-183 — who cancelled (by name: the admin, the place, the captain or
+            // «النظام»), the reason as a sentence, the note and when. Null on a live order.
+            ...CancelReasons::for($this->resource, 'admin'),
             'restaurant' => $this->whenLoaded('restaurant'),
             'driver' => $this->whenLoaded('driver'),
             'user' => $this->whenLoaded('user'),

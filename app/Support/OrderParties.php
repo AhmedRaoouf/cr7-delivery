@@ -58,6 +58,10 @@ final class OrderParties
     {
         $parties = self::for($order, $viewer);
 
+        // doc 111 D-183 — who cancelled and why, as this viewer reads it.
+        $cancellation = $viewer === 'restaurant' ? CancelReasons::for($order, 'restaurant') : [];
+        $order->unsetRelation('cancelledHistory');
+
         // The group and the place ride in the blocks above, trimmed; serialised whole they
         // would carry the group's idempotency key and the place's commission rate.
         foreach (['orderGroup', 'restaurant', 'serviceZone', 'city'] as $relation) {
@@ -71,6 +75,7 @@ final class OrderParties
 
         if ($viewer === 'restaurant') {
             $payload['basket_captain'] = self::basketCaptain($order);
+            $payload = array_merge($payload, $cancellation);
         }
 
         return $payload;

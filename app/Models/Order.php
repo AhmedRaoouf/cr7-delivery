@@ -386,6 +386,15 @@ class Order extends Model
         return $this->hasMany(OrderStatusHistory::class);
     }
 
+    /** doc 111 D-183 — the last `→ cancelled` row: who cancelled, by name. */
+    public function cancelledHistory(): HasOne
+    {
+        return $this->hasOne(OrderStatusHistory::class)->ofMany(
+            ['id' => 'max'],
+            fn ($query) => $query->where('to_status', OrderStatus::Cancelled->value),
+        );
+    }
+
     public function notes(): HasMany
     {
         return $this->hasMany(OrderNote::class);

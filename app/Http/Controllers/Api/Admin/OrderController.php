@@ -42,6 +42,8 @@ class OrderController extends Controller
         'serviceZone:id,name_ar,name_en',
         'city:id,name_ar,name_en',
         'orderGroup.payment.proofs',
+        // doc 111 D-183 — «ألغاه: …» under the status.
+        'cancelledHistory.actor:id,name',
     ];
 
     public function index(Request $request): JsonResponse
@@ -66,7 +68,7 @@ class OrderController extends Controller
 
         return ApiResponse::success(new OrderResource($order->load([
             'restaurant', 'driver.user', 'user', 'items.options', 'statusHistory', 'driverAttempts.driver.user', 'refunds', 'orderGroup.payment.proofs.reviewedBy',
-            'amendments.proposer:id,name',
+            'amendments.proposer:id,name', 'cancelledHistory.actor:id,name',
         ])));
     }
 

@@ -5,6 +5,7 @@ namespace App\Http\Resources\Customer;
 use App\Support\Catalog\RatingBadge;
 use App\Support\Amendments\AmendmentPayload;
 use App\Support\Amendments\AmendmentTimeline;
+use App\Support\CancelReasons;
 use App\Support\LateCancellationFee;
 use App\Support\Locale;
 use App\Support\OrderParties;
@@ -62,6 +63,8 @@ class OrderGroupDetailResource extends JsonResource
             ...RatingState::for($this->resource),
             // doc 99 D-172 — the change waiting on this customer, if any.
             'pending_amendment' => AmendmentPayload::pendingSummary($this->resource),
+            // doc 111 D-183 — who cancelled the basket and why, when all of it is cancelled.
+            ...CancelReasons::forGroup($this->resource->relationLoaded('orders') ? $this->orders : collect(), 'customer'),
             'sub_orders' => $this->whenLoaded('orders', fn () => $this->orders->map(fn ($order) => [
                 'id' => $order->id,
                 'order_number' => $order->order_number,
@@ -93,6 +96,8 @@ class OrderGroupDetailResource extends JsonResource
                 'total' => (float) $order->total,
                 // What this cancellation actually cost, snapshotted on the row.
                 'cancellation_fee' => (float) $order->cancellation_fee,
+                // doc 111 D-183 — «اتلغى بواسطة» and «السبب», null on a live order.
+                ...CancelReasons::for($order, 'customer'),
                 // doc 04 §11.3 — the customer reads their own delivery code, and only
                 // once the captain physically holds the food. Exposing it earlier
                 // would let it be handed over before there is anything to hand over.

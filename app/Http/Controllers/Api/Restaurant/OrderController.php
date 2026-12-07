@@ -43,7 +43,7 @@ class OrderController extends Controller
         // only `queue` reached the query, so all three were decoration: an operator
         // narrowing to «تم التسليم» in March got the same unfiltered page back.
         $query = $restaurant->orders()->getQuery()
-            ->with(['items.options', 'latestAmendment', ...OrderParties::relations()]);
+            ->with(['items.options', 'latestAmendment', 'cancelledHistory', ...OrderParties::relations()]);
 
         // Several queues are the union of their statuses, not an intersection.
         // doc 99 §3 — a card whose captain is assigned while the kitchen still cooks is on

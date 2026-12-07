@@ -9,6 +9,7 @@ use App\Support\AddressCompleteness;
 use App\Support\AddressContactPhone;
 use App\Support\ApiResponse;
 use App\Support\BasketLimit;
+use App\Support\CancelReasons;
 use App\Support\CashLimit;
 use App\Support\FirstOrderPerk;
 use App\Support\MapStyles;
@@ -175,7 +176,9 @@ class ConfigController extends Controller
                 'label' => $s->label(),
                 'color' => $s->color(),
             ]),
-            'cancel_reasons' => [],
+            // doc 111 D-183 — each party's picker, from the one catalogue the
+            // order screens read their «السبب» from.
+            'cancel_reasons' => CancelReasons::forConfig(),
         ])->setVary(['Accept-Language', 'Authorization'], false);
     }
 }

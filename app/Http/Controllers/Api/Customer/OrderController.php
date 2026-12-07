@@ -21,6 +21,7 @@ use App\Models\OrderGroup;
 use App\Support\Amendments\AmendmentPayload;
 use App\Support\Amendments\AmendmentTimeline;
 use App\Support\ApiResponse;
+use App\Support\CancelReasons;
 use App\Support\Catalog\RatingBadge;
 use App\Support\CustomerHomeOrders;
 use App\Support\DriverLiveness;
@@ -54,7 +55,7 @@ class OrderController extends Controller
         $sort = $params->sort(['created_at', 'total'], '-created_at');
         $groups = $params->enum('status_group', ['active', 'completed', 'cancelled']);
 
-        $query = $request->user()->orderGroups()->getQuery()->with('orders.restaurant');
+        $query = $request->user()->orderGroups()->getQuery()->with(['orders.restaurant', 'orders.cancelledHistory']);
 
         if ($groups !== []) {
             $query->whereHas('orders', function ($oq) use ($groups) {
@@ -123,6 +124,8 @@ class OrderController extends Controller
                 ],
                 'status' => $order->status,
                 'status_label' => $order->status->label(),
+                // doc 111 D-183 — who cancelled it and why, null on a live order.
+                ...CancelReasons::for($order, 'customer'),
                 // doc 99 §3 — a captain may be on the way while the food still cooks.
                 'kitchen_ready' => $order->kitchen_ready,
                 'eta_minutes' => $etaMinutes,
@@ -173,6 +176,7 @@ class OrderController extends Controller
             // moment. It cannot ask a second endpoint to find out whether to.
             ...RatingState::for($orderGroup->setRelation('orders', $orders)),
             'pending_amendment' => AmendmentPayload::pendingSummary($orderGroup),
+            ...CancelReasons::forGroup($orders, 'customer'),
             'sub_orders' => $subOrders,
         ]);
     }

@@ -60,6 +60,11 @@ class CreateOrderAction
             throw CheckoutPricer::refusal($quote['blockers']);
         }
 
+        // doc 111 — a typed code that does not apply is refused, not silently dropped.
+        if (($promoRefusal = CheckoutPricer::promoRefusal($quote)) !== null) {
+            throw $promoRefusal;
+        }
+
         $addressSnapshot = [
             'address_id' => $address->id,
             'label' => $address->label?->value ?? $address->label,

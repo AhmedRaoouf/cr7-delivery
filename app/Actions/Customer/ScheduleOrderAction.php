@@ -81,6 +81,11 @@ class ScheduleOrderAction
             throw CheckoutPricer::refusal($blockers);
         }
 
+        // doc 111 — a typed code that does not apply is refused, not silently dropped.
+        if (($promoRefusal = CheckoutPricer::promoRefusal($quote)) !== null) {
+            throw $promoRefusal;
+        }
+
         $lines = $cart->items()->with(['product', 'restaurant', 'options.productOption.group'])->get();
 
         return DB::transaction(function () use ($user, $cart, $data, $address, $quote, $when, $lines): ScheduledOrder {

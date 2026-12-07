@@ -378,19 +378,53 @@ class CheckoutPricer
         }
 
         if (! $valid) {
-            $message = match ($reason) {
-                'promo_expired' => 'انتهت صلاحية كود الخصم',
-                'promo_usage_exceeded' => 'تم استخدام كود الخصم للحد الأقصى المسموح',
-                'promo_no_longer_applicable' => self::placesSentence($promo),
-                'below_min_order' => 'السلة لم تصل بعد للحد الأدنى لاستخدام الكود',
-                'promo_invalid' => 'كود الخصم غير صالح لهذا الطلب',
-                default => 'كود الخصم غير صالح',
-            };
-
-            throw new ApiException($reason, $message, 422);
+            throw new ApiException($reason, self::promoMessage($reason, $promo), 422);
         }
 
         return $promo;
+    }
+
+    /** The sentence for a promo refusal; `$promo` is null when no code has that text. */
+    public static function promoMessage(?string $reason, ?PromoCode $promo): string
+    {
+        if ($promo === null) {
+            return 'كود الخصم غير صحيح';
+        }
+
+        return match ($reason) {
+            'promo_expired' => 'انتهت صلاحية كود الخصم',
+            'promo_usage_exceeded' => 'تم استخدام كود الخصم للحد الأقصى المسموح',
+            'promo_no_longer_applicable' => self::placesSentence($promo),
+            'below_min_order' => 'السلة لم تصل بعد للحد الأدنى لاستخدام الكود',
+            'promo_invalid' => 'كود الخصم غير صالح لهذا الطلب',
+            default => 'كود الخصم غير صالح',
+        };
+    }
+
+    /**
+     * doc 111 — `POST /orders` and `POST /scheduled-orders` with a code the quote could not
+     * apply: refused with the same code and sentence `POST /promo/validate` gives, for a
+     * promo code and an invite code alike. Before, both were dropped without a word and the
+     * order went through at full price — and an existing promo code that was not valid was
+     * still stamped on the basket and counted as used.
+     *
+     * @param  array<string, mixed>  $quote  what {@see price()} returned
+     */
+    public static function promoRefusal(array $quote): ?ApiException
+    {
+        $promo = $quote['promo'] ?? null;
+
+        if ($promo === null || ($promo['valid'] ?? false) === true) {
+            return null;
+        }
+
+        $reason = $promo['reason'] ?? 'promo_invalid';
+
+        $message = ($promo['kind'] ?? 'promo') === 'referral'
+            ? Referrals::message($reason)
+            : self::promoMessage($reason, $quote['promo_code_id'] === null ? null : PromoCode::query()->find($quote['promo_code_id']));
+
+        return new ApiException($reason, $message, 422, meta: ['promo_code' => $promo['code'] ?? null]);
     }
 
     /**

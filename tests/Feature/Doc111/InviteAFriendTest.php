@@ -170,10 +170,16 @@ class InviteAFriendTest extends TestCase
         $this->assertSame(Referral::PENDING, $referral->status);
         $this->assertSame($group->id, $referral->order_group_id);
 
-        // A second basket on the same code is no longer a first order.
+        // A second basket on the same code is no longer a first order — and is refused, not
+        // placed at full price without a word.
         $this->fill($this->friend, 150);
-        $second = $this->order($this->friend, $code, 'f-2');
-        $this->assertEquals(0, (float) $second->discount_amount);
+        $this->actingAsCustomer($this->friend)->postJson('/api/v1/orders', [
+            'address_id' => $this->addressOf($this->friend)->id, 'payment_method' => 'cash', 'promo_code' => $code,
+        ], ['Idempotency-Key' => 'f-2'])
+            ->assertStatus(422)
+            ->assertJsonPath('error', 'referral_not_first_order')
+            ->assertJsonPath('message', 'كود الدعوة لأول طلب فقط');
+        $this->assertSame(1, OrderGroup::query()->where('user_id', $this->friend->id)->count());
         $this->assertSame(1, Referral::query()->count());
     }
 

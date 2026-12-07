@@ -151,7 +151,8 @@ enum OrderStatus: string
         return match ($this) {
             self::Pending, self::RestaurantTimeout => '#9E9E9E',
             self::Accepted, self::AwaitingCustomerConfirmation, self::AwaitingPayment => '#FFA000',
-            self::Confirmed, self::Preparing => '#FFC300',
+            // doc 111 D-180 — the brand purple; the yellow ramp is retired.
+            self::Confirmed, self::Preparing => '#5512A5',
             self::Ready, self::SearchingDriver, self::WaitingForDriver => '#FF7A00',
             self::DriverAssigned, self::ArrivedRestaurant, self::WaitingAtRestaurant,
             self::PickedUp, self::OnTheWay, self::ArrivedCustomer => '#1976D2',

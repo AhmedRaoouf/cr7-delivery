@@ -8,15 +8,16 @@
 <meta name="description" content="CR Delivery تطبيق توصيل في مصر. اطلب من المطاعم والسوبر ماركت والصيدليات في سلة واحدة، وتابع المندوب على الخريطة لحد باب بيتك.">
 <meta property="og:title" content="CR Delivery — كل الأماكن في جيبك">
 <meta property="og:description" content="اطلب من أكثر من مكان في طلب واحد، وتابع المندوب لحظة بلحظة.">
-<meta name="theme-color" content="#FFC61A">
+<meta name="theme-color" content="#5512A5">
 <meta property="og:image" content="{{ asset('images/landing/screen-places.webp') }}">
-<link rel="icon" type="image/png" href="{{ asset('images/landing/logo.png') }}">
+<link rel="icon" type="image/png" href="{{ asset('images/landing/app-icon.png') }}">
+<link rel="apple-touch-icon" href="{{ asset('images/landing/app-icon.png') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --yellow:#FFC61A; --yellow-deep:#F2A900; --ink:#17171A; --ink-2:#232328; --ink-3:#2F2F36;
+  --purple:#5512A5; --purple-deep:#3E0B7C; --lime:#9CDB00; --lime-deep:#7FB800; --ink:#1A0638; --ink-2:#2E015C; --ink-3:#3D0A75;
   --paper:#FFFFFF; --muted:#A3A3AD; --line:rgba(255,255,255,.12);
   --display:"Baloo Bhaijaan 2", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --body:"IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
@@ -29,7 +30,7 @@ html{scroll-behavior:smooth; scroll-padding-top:calc(72px + env(safe-area-inset-
 body{margin:0; background:var(--ink); color:var(--paper); font-family:var(--body); font-size:17px; line-height:1.75; -webkit-font-smoothing:antialiased}
 img{max-width:100%; display:block}
 a{color:inherit}
-:focus-visible{outline:3px solid var(--yellow); outline-offset:3px; border-radius:6px}
+:focus-visible{outline:3px solid var(--lime); outline-offset:3px; border-radius:6px}
 .wrap{max-width:var(--wrap); margin-inline:auto; padding-inline:24px}
 h1,h2,h3{font-family:var(--display); font-weight:800; line-height:1.15; margin:0}
 
@@ -39,21 +40,21 @@ h1,h2,h3{font-family:var(--display); font-weight:800; line-height:1.15; margin:0
 .top .logo img{height:44px; width:auto}
 .top nav{display:flex; gap:24px; margin-inline-start:auto; font-weight:500; font-size:15px}
 .top nav a{text-decoration:none; color:#E4E4E8}
-.top nav a:hover{color:var(--yellow)}
+.top nav a:hover{color:var(--lime)}
 .btn{display:inline-flex; align-items:center; justify-content:center; gap:10px; font-family:var(--body); font-weight:600; font-size:16px; text-decoration:none; border-radius:14px; padding:12px 22px; transition:transform .15s ease, background-color .15s ease}
 .btn:active{transform:scale(.97)}
-.btn-yellow{background:var(--yellow); color:var(--ink)}
-.btn-yellow:hover{background:#FFD24D}
+.btn-lime{background:var(--lime); color:var(--ink)}
+.btn-lime:hover{background:#B4EC2A}
 .btn-ink{background:var(--ink); color:var(--paper)}
-.btn-ink:hover{background:#000}
+.btn-ink:hover{background:#0F0322}
 .btn small{display:block; font-size:11px; font-weight:500; opacity:.75; line-height:1.2}
 .btn span{line-height:1.25; text-align:start}
 
 /* hero */
-.hero{position:relative; overflow:hidden; background:var(--yellow); color:var(--ink)}
+.hero{position:relative; overflow:hidden; background:var(--purple); color:var(--paper)}
 .hero::before{ /* speed lines from the logo */
   content:""; position:absolute; inset:0; pointer-events:none;
-  background:repeating-linear-gradient(-14deg, transparent 0 46px, rgba(242,169,0,.45) 46px 58px, transparent 58px 130px);
+  background:repeating-linear-gradient(-14deg, transparent 0 46px, rgba(156,219,0,.22) 46px 58px, transparent 58px 130px);
   mask-image:linear-gradient(to left, transparent 30%, #000 100%);
   -webkit-mask-image:linear-gradient(to left, transparent 30%, #000 100%);
 }
@@ -61,13 +62,13 @@ h1,h2,h3{font-family:var(--display); font-weight:800; line-height:1.15; margin:0
 .hero-copy{padding-bottom:72px}
 .hero h1{font-size:clamp(46px,7.2vw,92px); letter-spacing:-.5px}
 .hero h1 .line{display:block}
-.hero h1 .box{display:inline-block; background:var(--ink); color:var(--yellow); padding:.02em .28em .12em; border-radius:14px; margin-top:.12em; transform:rotate(-1.5deg)}
+.hero h1 .box{display:inline-block; background:var(--lime); color:var(--ink); padding:.02em .28em .12em; border-radius:14px; margin-top:.12em; transform:rotate(-1.5deg)}
 .hero p.lede{font-size:clamp(18px,2vw,21px); max-width:30ch; margin:26px 0 32px; font-weight:500}
 .stores{display:flex; flex-wrap:wrap; gap:12px}
 .hero-note{margin-top:18px; font-size:14px; opacity:.8}
 
 .phones{position:relative; height:560px; align-self:end}
-.phone{position:absolute; bottom:-40px; width:250px; border-radius:34px; overflow:hidden; box-shadow:0 30px 60px -20px rgba(23,23,26,.55); border:6px solid var(--ink)}
+.phone{position:absolute; bottom:-40px; width:250px; border-radius:34px; overflow:hidden; box-shadow:0 30px 60px -20px rgba(26,6,56,.55); border:6px solid var(--ink)}
 .phone img{width:100%; height:auto}
 .phone.p1{inset-inline-start:50%; translate:50% 0; z-index:3}
 .phone.p2{inset-inline-start:2%; rotate:7deg; bottom:-80px; z-index:2}
@@ -88,7 +89,7 @@ h1,h2,h3{font-family:var(--display); font-weight:800; line-height:1.15; margin:0
 .groups{display:grid; grid-template-columns:repeat(3,1fr); gap:0}
 .group{padding-inline:32px; border-inline-start:1px solid var(--line)}
 .group:first-child{padding-inline-start:0; border:0}
-.group h3{font-size:30px; color:var(--yellow); margin-bottom:12px}
+.group h3{font-size:30px; color:var(--lime); margin-bottom:12px}
 .feat{padding-block:20px; border-top:1px solid var(--line)}
 .feat:first-of-type{border-top:0}
 .feat strong{display:block; font-size:18px; font-weight:600; margin-bottom:4px}
@@ -96,20 +97,20 @@ h1,h2,h3{font-family:var(--display); font-weight:800; line-height:1.15; margin:0
 .pay{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
 .pay span{background:var(--ink-3); border-radius:999px; padding:4px 14px; font-size:14px; font-weight:500}
 .after{margin-top:56px; display:flex; align-items:center; gap:18px; background:var(--ink-2); border-radius:20px; padding:22px 28px}
-.after .ico{flex:none; width:48px; height:48px; border-radius:14px; background:var(--yellow); color:var(--ink); display:grid; place-items:center}
+.after .ico{flex:none; width:48px; height:48px; border-radius:14px; background:var(--lime); color:var(--ink); display:grid; place-items:center}
 .after p{margin:0; color:#D6D6DC}
 .after strong{color:var(--paper)}
 
 /* steps */
-.steps-sec{background:#FFF6D6; color:var(--ink)}
-.steps-sec .sec-head p{color:#5A5444}
+.steps-sec{background:#F3ECFC; color:var(--ink)}
+.steps-sec .sec-head p{color:#4A3A63}
 .steps{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4,1fr); gap:28px; counter-reset:s}
 .steps li{counter-increment:s}
 .steps .shot{border-radius:26px; overflow:hidden; border:5px solid var(--ink); background:var(--ink); aspect-ratio:344/755}
 .steps .shot img{width:100%; height:100%; object-fit:cover}
 .steps h3{font-size:24px; margin-top:22px; display:flex; align-items:baseline; gap:10px}
-.steps h3::before{content:counter(s); font-size:20px; flex:none; width:34px; height:34px; border-radius:50%; background:var(--yellow); display:inline-grid; place-items:center; line-height:1}
-.steps p{margin:6px 0 0; color:#5A5444; font-size:16px}
+.steps h3::before{content:counter(s); font-size:20px; flex:none; width:34px; height:34px; border-radius:50%; background:var(--lime); display:inline-grid; place-items:center; line-height:1}
+.steps p{margin:6px 0 0; color:#4A3A63; font-size:16px}
 
 /* partners */
 .partners .cols{display:grid; grid-template-columns:1fr 1fr; gap:28px}
@@ -118,19 +119,19 @@ h1,h2,h3{font-family:var(--display); font-weight:800; line-height:1.15; margin:0
 .pcard > p{color:var(--muted); margin:0 0 24px}
 .pcard ul{list-style:none; margin:0; padding:0}
 .pcard li{position:relative; padding:12px 30px 12px 0; border-top:1px solid var(--line)}
-.pcard li::before{content:""; position:absolute; right:4px; top:24px; width:10px; height:10px; border-radius:3px; background:var(--yellow); rotate:45deg}
-.privacy{margin-top:24px; border:1.5px solid var(--yellow); border-radius:18px; padding:16px 20px; font-size:15.5px; color:#EDEDF0}
-.privacy b{color:var(--yellow)}
+.pcard li::before{content:""; position:absolute; right:4px; top:24px; width:10px; height:10px; border-radius:3px; background:var(--lime); rotate:45deg}
+.privacy{margin-top:24px; border:1.5px solid var(--lime); border-radius:18px; padding:16px 20px; font-size:15.5px; color:#EDEDF0}
+.privacy b{color:var(--lime)}
 .join{margin-top:40px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:20px}
 .join p{margin:0; font-size:19px}
 
 /* download */
-.dl{background:var(--yellow); color:var(--ink); position:relative; overflow:hidden}
+.dl{background:var(--purple); color:var(--paper); position:relative; overflow:hidden}
 .dl .wrap{display:grid; grid-template-columns:1.2fr 1fr; gap:40px; align-items:center; padding-block:88px}
 .dl h2{font-size:clamp(38px,5.2vw,68px)}
 .dl p{font-size:19px; font-weight:500; margin:16px 0 28px; max-width:34ch}
 .qrs{display:flex; gap:20px; justify-content:flex-end}
-.qr{background:var(--paper); border-radius:22px; padding:16px; text-align:center; width:190px; box-shadow:0 18px 40px -18px rgba(23,23,26,.5)}
+.qr{background:var(--paper); border-radius:22px; padding:16px; text-align:center; width:190px; box-shadow:0 18px 40px -18px rgba(26,6,56,.5)}
 .qr{text-decoration:none; color:var(--ink); transition:transform .15s ease}
 .qr:hover{transform:translateY(-3px)}
 .qr .code{aspect-ratio:1; display:grid; place-items:center}
@@ -143,7 +144,7 @@ footer .wrap{display:flex; flex-wrap:wrap; align-items:center; gap:24px 40px}
 footer img{height:40px; width:auto}
 footer nav{display:flex; flex-wrap:wrap; gap:22px; font-size:15px}
 footer nav a{text-decoration:none; color:#CFCFD6}
-footer nav a:hover{color:var(--yellow)}
+footer nav a:hover{color:var(--lime)}
 footer small{margin-inline-start:auto; color:var(--muted)}
 
 /* responsive */
@@ -184,7 +185,7 @@ footer small{margin-inline-start:auto; color:var(--muted)}
       <a href="#how">إزاي تطلب</a>
       <a href="#partners">للمطاعم والمندوبين</a>
     </nav>
-    <a class="btn btn-yellow" href="#download">حمّل التطبيق</a>
+    <a class="btn btn-lime" href="#download">حمّل التطبيق</a>
   </div>
 </header>
 
@@ -285,7 +286,7 @@ footer small{margin-inline-start:auto; color:var(--muted)}
       <div class="join">
         <p>عايز تضيف مطعمك أو تشتغل مندوب معانا؟</p>
         <!-- TODO: حط رقم واتساب أو إيميل التواصل -->
-        <a class="btn btn-yellow" href="#contact">كلّمنا</a>
+        <a class="btn btn-lime" href="#contact">كلّمنا</a>
       </div>
     </div>
   </section>

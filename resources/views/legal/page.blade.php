@@ -21,18 +21,20 @@
     <meta name="description" content="{{ $description }}">
     <meta name="robots" content="index,follow">
     <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#5512A5">
     <link rel="canonical" href="{{ $canonical }}">
 
     <style>
         :root {
             color-scheme: dark light;
-            --bg: #0a0a0b; --surface: #18181b; --border: #3f3f46;
-            --text: #fafafa; --muted: #a1a1aa; --brand: #ffc300; --on-brand: #0a0a0b;
+            /* doc 111 D-180 — purple and lime; lime is never text on a light surface. */
+            --bg: #1A0638; --surface: #2E015C; --border: #4A1E86;
+            --text: #fafafa; --muted: #B9A8D6; --brand: #9CDB00; --on-brand: #1A0638;
         }
         @media (prefers-color-scheme: light) {
             :root {
-                --bg: #ffffff; --surface: #f4f4f5; --border: #d4d4d8;
-                --text: #18181b; --muted: #52525b; --brand: #b58900; --on-brand: #0a0a0b;
+                --bg: #ffffff; --surface: #F3ECFC; --border: #D9C8F0;
+                --text: #1A0638; --muted: #5B4A75; --brand: #5512A5; --on-brand: #ffffff;
             }
         }
         * { box-sizing: border-box; }

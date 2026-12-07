@@ -44,7 +44,7 @@ class FcmClient
     private const TIMEOUT_SECONDS = 8;
 
     /** `brand/base`. Tints the small icon and the app name in the shade. */
-    private const BRAND_COLOR = '#FFC800';
+    private const BRAND_COLOR = '#5512A5';
 
     /**
      * Parsed once per instance, not once per process.

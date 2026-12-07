@@ -16,6 +16,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#5512A5">
     <title>{{ $title }} · CR7 Delivery</title>
 
     {{-- What WhatsApp, Facebook and Messages render in the preview card. The share
@@ -35,24 +36,24 @@
         body {
             margin: 0; min-height: 100dvh;
             display: flex; align-items: center; justify-content: center;
-            background: #0a0a0b; color: #fafafa;
+            background: #1A0638; color: #fafafa;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
             padding: 24px;
         }
         .card { width: 100%; max-width: 420px; text-align: center; }
         .art {
             width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
-            border-radius: 20px; border: 1px solid #3f3f46; background: #18181b;
+            border-radius: 20px; border: 1px solid #4A1E86; background: #2E015C;
         }
         h1 { font-size: 24px; margin: 20px 0 6px; }
-        p  { color: #a1a1aa; margin: 0 0 24px; line-height: 1.6; }
+        p  { color: #B9A8D6; margin: 0 0 24px; line-height: 1.6; }
         a.cta {
             display: block; padding: 14px 20px; border-radius: 12px;
-            background: #ffc300; color: #0a0a0b; font-weight: 700;
+            background: #9CDB00; color: #1A0638; font-weight: 700;
             text-decoration: none; margin-bottom: 10px;
         }
-        a.ghost { display: block; padding: 12px; color: #a1a1aa; text-decoration: none; font-size: 14px; }
-        .mark { font-weight: 800; letter-spacing: 2px; color: #ffc300; margin-bottom: 28px; }
+        a.ghost { display: block; padding: 12px; color: #B9A8D6; text-decoration: none; font-size: 14px; }
+        .mark { font-weight: 800; letter-spacing: 2px; color: #9CDB00; margin-bottom: 28px; }
     </style>
 </head>
 <body>

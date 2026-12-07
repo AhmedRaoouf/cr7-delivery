@@ -62,6 +62,10 @@ final class OrderParties
         $cancellation = $viewer === 'restaurant' ? CancelReasons::for($order, 'restaurant') : [];
         $order->unsetRelation('cancelledHistory');
 
+        if ($viewer === 'restaurant') {
+            CancelReasons::scrubHistory($order, $cancellation);
+        }
+
         // The group and the place ride in the blocks above, trimmed; serialised whole they
         // would carry the group's idempotency key and the place's commission rate.
         foreach (['orderGroup', 'restaurant', 'serviceZone', 'city'] as $relation) {

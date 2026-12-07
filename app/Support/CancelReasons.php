@@ -23,6 +23,24 @@ final class CancelReasons
 {
     public const string UNKNOWN = 'سبب غير محدد';
 
+    /** What the customer and the place read when the office cancelled for a reason of its own. */
+    public const string BY_CUSTOMER_SERVICE = 'ألغته خدمة العملاء';
+
+    /**
+     * The codes the customer and the place may read as written: the customer's sheet, the
+     * place's reasons and the clock's. Every office code (`fraud_suspected`, `duplicate_order`,
+     * `admin_error`, `driver_issue`…) and every unknown code stays with the office.
+     */
+    public const array PUBLIC = [
+        // the customer (CUS-31)
+        'changed_mind', 'taking_too_long', 'wrong_order', 'other',
+        // the place (RES-06, direct orders)
+        'closed', 'too_busy', 'busy', 'closing', 'item_unavailable', 'out_of_stock', 'restaurant_cancelled', 'restaurant_rejected',
+        // the clock / platform
+        'customer_did_not_confirm', 'payment_not_received', 'restaurant_timeout', 'all_restaurants_declined',
+        'no_driver_found', 'driver_cancelled', 'delivery_issue', 'system_error',
+    ];
+
     /** code → Arabic sentence (D-44: Modern Standard Arabic). */
     public const array TEXT = [
         // ------------------------------------------------ the customer (CUS-31)
@@ -146,14 +164,15 @@ final class CancelReasons
             return self::empty($viewer);
         }
 
-        $by = $order->cancelled_by instanceof OrderCancelledBy ? $order->cancelled_by->value : ($order->cancelled_by ?? 'system');
         $history = self::cancelledRow($order);
+        $by = self::actor($order, $history);
+        [$code, $reason] = self::reasonFor($order->cancellation_reason_code, $by, $viewer);
 
         $fields = [
             'cancelled_by' => $by,
             'cancelled_by_label' => self::label($by, $viewer),
-            'cancellation_reason_code' => $order->cancellation_reason_code,
-            'cancellation_reason' => self::text($order->cancellation_reason_code),
+            'cancellation_reason_code' => $code,
+            'cancellation_reason' => $reason,
             'cancellation_note' => self::noteFor($order, $by, $history),
             'cancelled_at' => $order->cancelled_at,
         ];
@@ -165,6 +184,27 @@ final class CancelReasons
         }
 
         return $fields;
+    }
+
+    /**
+     * A place's payload carries the order's raw history: its `→ cancelled` rows are given
+     * the code and note this viewer may read, so an office code or an internal note does not
+     * ride along under `status_history`. In memory only — nothing is saved.
+     *
+     * @param  array<string, mixed>  $cancellation  what {@see for()} gave this viewer
+     */
+    public static function scrubHistory(Order $order, array $cancellation): void
+    {
+        if (! $order->relationLoaded('statusHistory')) {
+            return;
+        }
+
+        foreach ($order->statusHistory as $row) {
+            if ($row->to_status === OrderStatus::Cancelled->value) {
+                $row->setAttribute('reason_code', $cancellation['cancellation_reason_code'] ?? null);
+                $row->setAttribute('note', $cancellation['cancellation_note'] ?? null);
+            }
+        }
     }
 
     /**
@@ -197,6 +237,43 @@ final class CancelReasons
         return array_fill_keys($keys, null);
     }
 
+    /**
+     * The code and sentence a customer or a place may read. An office code or an unknown one
+     * is never shown: null, and «ألغته خدمة العملاء» when the office cancelled, «سبب غير محدد»
+     * otherwise.
+     *
+     * @return array{0: ?string, 1: string}
+     */
+    public static function reasonFor(?string $code, string $by, string $viewer): array
+    {
+        if ($viewer === 'admin' || ($code !== null && in_array($code, self::PUBLIC, true))) {
+            return [$code, self::text($code)];
+        }
+
+        return [null, __($by === 'admin' ? self::BY_CUSTOMER_SERVICE : self::UNKNOWN)];
+    }
+
+    /**
+     * Who cancelled: the order's own `cancelled_by`, else — on a row written before that
+     * column was filled — the actor of its `→ cancelled` history row, and `system` only when
+     * neither says.
+     */
+    private static function actor(Order $order, ?OrderStatusHistory $history): string
+    {
+        if ($order->cancelled_by instanceof OrderCancelledBy) {
+            return $order->cancelled_by->value;
+        }
+
+        if (filled($order->cancelled_by)) {
+            return (string) $order->cancelled_by;
+        }
+
+        $type = $history?->actor_type;
+        $type = $type instanceof \BackedEnum ? (string) $type->value : $type;
+
+        return filled($type) && array_key_exists($type, self::LABELS['admin']) ? $type : 'system';
+    }
+
     /** The `→ cancelled` history row, from the loaded relation when there is one. */
     private static function cancelledRow(Order $order): ?OrderStatusHistory
     {
@@ -216,11 +293,17 @@ final class CancelReasons
 
     /**
      * A note the customer and the place may read: written by the customer, the place or the
-     * office as the reason. A forced status's note is the operator's log line, never shown.
+     * office as the reason. A forced status's note is the operator's log line, never shown —
+     * and an office or place note with no history row to say how it was written is not
+     * shown either: nothing proves it was meant for the customer.
      */
     private static function noteFor(Order $order, string $by, ?OrderStatusHistory $history): ?string
     {
         if (! in_array($by, ['customer', 'restaurant', 'admin'], true) || blank($order->cancellation_note)) {
+            return null;
+        }
+
+        if ($history === null && in_array($by, ['restaurant', 'admin'], true)) {
             return null;
         }
 

@@ -97,7 +97,9 @@ class WhoCancelledTest extends TestCase
         $customerView = $this->actingAsCustomer($this->customer)->getJson("/api/v1/orders/{$group->id}")->assertOk()
             ->assertJsonPath('data.cancelled_by', 'admin')
             ->assertJsonPath('data.cancelled_by_label', 'خدمة العملاء')
-            ->assertJsonPath('data.sub_orders.0.cancellation_reason', 'طلب مكرر')
+            // An office code is the office's: the customer reads the neutral sentence.
+            ->assertJsonPath('data.sub_orders.0.cancellation_reason_code', null)
+            ->assertJsonPath('data.sub_orders.0.cancellation_reason', 'ألغته خدمة العملاء')
             ->assertJsonPath('data.sub_orders.0.cancellation_note', 'العميل طلبه مرتين');
 
         // The office's identity never reaches the customer.
@@ -154,9 +156,101 @@ class WhoCancelledTest extends TestCase
             ->assertJsonPath('data.cancelled_by_name', 'النظام');
 
         $other = $this->basket('k2')->orders()->first();
-        $this->cancelAs($other, 'admin', 'a_code_from_a_newer_client');
+        $this->cancelAs($other, 'system', 'a_code_from_a_newer_client');
 
         $this->assertSame('سبب غير محدد', CancelReasons::for($other->fresh(), 'customer')['cancellation_reason']);
+        $this->assertNull(CancelReasons::for($other->fresh(), 'customer')['cancellation_reason_code']);
+        // The office still reads the raw token.
+        $this->assertSame('a_code_from_a_newer_client', CancelReasons::for($other->fresh(), 'admin')['cancellation_reason_code']);
+        $this->assertSame('سبب غير محدد', CancelReasons::for($other->fresh(), 'admin')['cancellation_reason']);
+    }
+
+    public function test_office_only_reasons_never_reach_the_customer_or_the_place(): void
+    {
+        $admin = $this->globalAdmin();
+
+        foreach (['fraud_suspected', 'duplicate', 'admin_error', 'driver_issue', 'a_code_from_a_newer_client'] as $i => $code) {
+            $group = $this->basket("office-{$i}");
+            $order = $group->orders()->first();
+            $this->cancelAs($order, 'admin', $code);
+
+            $customer = $this->actingAsCustomer($this->customer)->getJson("/api/v1/orders/{$group->id}")->assertOk();
+            foreach (['data', 'data.sub_orders.0'] as $at) {
+                $customer->assertJsonPath("{$at}.cancellation_reason_code", null)
+                    ->assertJsonPath("{$at}.cancellation_reason", 'ألغته خدمة العملاء');
+            }
+            $this->assertStringNotContainsString($code, $customer->getContent());
+            $this->assertStringNotContainsString(CancelReasons::TEXT[$code] ?? $code, $customer->getContent());
+
+            $this->actingAsCustomer($this->customer)->getJson("/api/v1/orders/{$group->id}/tracking")->assertOk()
+                ->assertJsonPath('data.cancellation_reason_code', null)
+                ->assertJsonPath('data.sub_orders.0.cancellation_reason_code', null)
+                ->assertJsonPath('data.sub_orders.0.cancellation_reason', 'ألغته خدمة العملاء');
+
+            $place = $this->actingAsPlace($this->place)->getJson("/api/v1/restaurant/orders/{$order->id}")->assertOk()
+                ->assertJsonPath('data.cancellation_reason_code', null)
+                ->assertJsonPath('data.cancellation_reason', 'ألغته خدمة العملاء');
+            $this->assertStringNotContainsString($code, $place->getContent());
+
+            $this->actingAsAdmin($admin)->getJson("/api/v1/admin/orders/{$order->id}")->assertOk()
+                ->assertJsonPath('data.cancellation_reason_code', $code)
+                ->assertJsonPath('data.cancellation_reason', CancelReasons::text($code));
+        }
+
+        // A place card in the board list is the same.
+        $row = collect($this->actingAsPlace($this->place)->getJson('/api/v1/restaurant/orders')->assertOk()->json('data'))
+            ->firstWhere('id', $order->id);
+        $this->assertNotNull($row);
+        $this->assertNull($row['cancellation_reason_code']);
+        $this->assertSame('ألغته خدمة العملاء', $row['cancellation_reason']);
+    }
+
+    public function test_a_legacy_row_without_cancelled_by_takes_the_actor_from_its_history(): void
+    {
+        $group = $this->basket();
+        $order = $group->orders()->first();
+        $this->cancelAs($order, 'restaurant', 'item_unavailable');
+        $order->forceFill(['cancelled_by' => null])->saveQuietly();
+
+        $this->actingAsCustomer($this->customer)->getJson("/api/v1/orders/{$group->id}")->assertOk()
+            ->assertJsonPath('data.sub_orders.0.cancelled_by', 'restaurant')
+            ->assertJsonPath('data.sub_orders.0.cancelled_by_label', 'المطعم');
+
+        $this->assertSame('restaurant', CancelReasons::for($order->fresh(), 'admin')['cancelled_by']);
+
+        // Nothing known at all: the system.
+        $bare = $this->basket('k2')->orders()->first();
+        $bare->update(['status' => OrderStatus::Cancelled, 'cancelled_at' => now()]);
+        $bare->forceFill(['cancelled_by' => null])->saveQuietly();
+
+        $this->assertSame('system', CancelReasons::for($bare->fresh(), 'customer')['cancelled_by']);
+        $this->assertSame('النظام تلقائيًا', CancelReasons::for($bare->fresh(), 'customer')['cancelled_by_label']);
+    }
+
+    public function test_an_office_or_place_note_without_a_history_row_stays_internal(): void
+    {
+        foreach (['admin', 'restaurant'] as $i => $by) {
+            $group = $this->basket("note-{$i}");
+            $order = $group->orders()->first();
+            $order->update([
+                'status' => OrderStatus::Cancelled,
+                'cancelled_by' => $by,
+                'cancellation_reason_code' => 'other',
+                'cancellation_note' => 'ملاحظة داخلية',
+                'cancelled_at' => now(),
+            ]);
+            $order->statusHistory()->where('to_status', 'cancelled')->delete();
+            $order = $order->fresh();
+
+            $this->assertNull(CancelReasons::for($order, 'customer')['cancellation_note'], $by);
+            $this->assertNull(CancelReasons::for($order, 'restaurant')['cancellation_note'], $by);
+            $this->assertSame('ملاحظة داخلية', CancelReasons::for($order, 'admin')['cancellation_note'], $by);
+        }
+
+        // The customer's own note, written by the customer, still reads back to them.
+        $own = $this->basket('note-own')->orders()->first();
+        $own->update(['status' => OrderStatus::Cancelled, 'cancelled_by' => 'customer', 'cancellation_reason_code' => 'other', 'cancellation_note' => 'غيرت رأيي', 'cancelled_at' => now()]);
+        $this->assertSame('غيرت رأيي', CancelReasons::for($own->fresh(), 'customer')['cancellation_note']);
     }
 
     public function test_a_forced_status_note_is_the_operators_log_and_never_shown_to_the_customer(): void
@@ -170,6 +264,11 @@ class WhoCancelledTest extends TestCase
         $this->actingAsCustomer($this->customer)->getJson("/api/v1/orders/{$group->id}")->assertOk()
             ->assertJsonPath('data.sub_orders.0.cancelled_by', 'admin')
             ->assertJsonPath('data.sub_orders.0.cancellation_note', null);
+
+        // Nor to the place — not even inside the raw history it is sent.
+        $place = $this->actingAsPlace($this->place)->getJson("/api/v1/restaurant/orders/{$order->id}")->assertOk()
+            ->assertJsonPath('data.cancellation_note', null);
+        $this->assertStringNotContainsString('ملاحظة داخلية للفريق', $place->getContent());
 
         $this->actingAsAdmin($admin)->getJson("/api/v1/admin/orders/{$order->id}")->assertOk()
             ->assertJsonPath('data.cancellation_note', 'ملاحظة داخلية للفريق');

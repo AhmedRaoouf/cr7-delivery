@@ -218,7 +218,8 @@ class OrderController extends Controller
             'declined_restaurants' => $orders->where('status', OrderStatus::Cancelled)->map(fn ($o) => [
                 'restaurant_id' => $o->restaurant_id,
                 'restaurant_name' => $o->restaurant->{"name_{$locale}"},
-                'reason_code' => $o->cancellation_reason_code,
+                // doc 111 D-183 — an office code never reaches the customer.
+                'reason_code' => CancelReasons::for($o, 'customer')['cancellation_reason_code'],
             ])->values(),
             // doc 102 — what is being confirmed: the places that said yes, not the
             // food of a place listed above as declined.

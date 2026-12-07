@@ -70,6 +70,8 @@ class ConfigController extends Controller
                 'vodafone_cash_number' => SettingsCatalog::get('payment.vodafone_cash_number'),
                 'vodafone_cash_number_alt' => SettingsCatalog::get('payment.vodafone_cash_number_alt'),
                 'instapay_handle' => SettingsCatalog::get('payment.instapay_handle'),
+                // doc 111 D-181 — opened by «افتح إنستاباي»; null = the store page.
+                'instapay_link' => SettingsCatalog::get('payment.instapay_link'),
                 'transfer_deadline_minutes' => SettingsCatalog::int('payment.transfer_deadline_minutes'),
                 'reminder_before_minutes' => SettingsCatalog::int('payment.reminder_before_minutes'),
             ],

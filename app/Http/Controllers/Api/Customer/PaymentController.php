@@ -48,6 +48,8 @@ class PaymentController extends Controller
             'wallet_number' => SettingsCatalog::get('payment.vodafone_cash_number'),
             'wallet_number_alt' => SettingsCatalog::get('payment.vodafone_cash_number_alt'),
             'instapay_handle' => SettingsCatalog::get('payment.instapay_handle'),
+            // doc 111 D-181 — the InstaPay payment link, null when unset.
+            'instapay_link' => SettingsCatalog::get('payment.instapay_link'),
             // Whether «ادفع نقدًا بدلًا من ذلك» would be taken for this basket: cash is
             // switched on and the total is within `payment.cash_max_total` (0 = no limit).
             'can_switch_to_cash' => PaymentMethods::isEnabled(PaymentMethod::Cash)

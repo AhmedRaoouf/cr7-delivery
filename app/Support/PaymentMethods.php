@@ -103,7 +103,7 @@ final class PaymentMethods
                 'number' => SettingsCatalog::get('payment.vodafone_cash_number'),
                 'number_alt' => SettingsCatalog::get('payment.vodafone_cash_number_alt'),
             ],
-            'instapay' => ['handle' => SettingsCatalog::get('payment.instapay_handle')],
+            'instapay' => ['handle' => SettingsCatalog::get('payment.instapay_handle'), 'link' => SettingsCatalog::get('payment.instapay_link')],
             default => [],
         };
     }

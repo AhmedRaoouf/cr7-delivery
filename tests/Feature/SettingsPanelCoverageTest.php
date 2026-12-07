@@ -72,6 +72,8 @@ class SettingsPanelCoverageTest extends TestCase
         'payment.instapay_enabled' => true,
         // At least one method must stay on; cash is the one the others lean on.
         'payment.cash_enabled' => true,
+        // doc 111 D-181 — an https link, nothing else.
+        'payment.instapay_link' => 'https://ipn.eg/S/cr7delivery/instapay/AbC123',
     ];
 
     protected function setUp(): void

@@ -117,6 +117,14 @@ final class SettingsCatalog
                         'label_ar' => 'إنستا باي', 'label_en' => 'InstaPay'],
                     ['key' => 'payment.instapay_handle', 'type' => 'string', 'default' => null, 'nullable' => true, 'max' => 100, 'public' => true,
                         'label_ar' => 'عنوان أو رقم إنستا باي', 'label_en' => 'InstaPay address or number'],
+                    // doc 111 D-181 — the payment link the receiving account shares from the
+                    // InstaPay app. «افتح إنستاباي» opens it; unset, the app opens the store page.
+                    ['key' => 'payment.instapay_link', 'type' => 'string', 'default' => null, 'nullable' => true, 'max' => 300, 'public' => true,
+                        'pattern' => '~^https://[^\s/$.?#][^\s]*$~i',
+                        'pattern_message_ar' => 'أدخل رابطًا يبدأ بـ https://',
+                        'label_ar' => 'رابط الدفع بإنستا باي', 'label_en' => 'InstaPay payment link',
+                        'helper_ar' => 'الرابط الذي يشاركه الحساب المستقبِل من تطبيق إنستا باي، مثل https://ipn.eg/S/… — يفتحه زر «افتح إنستاباي».',
+                        'helper_en' => 'The link the receiving account shares from the InstaPay app, e.g. https://ipn.eg/S/… — opened by «Open InstaPay».'],
                     ['key' => 'payment.transfer_deadline_minutes', 'type' => 'int', 'default' => 15, 'min' => 5, 'max' => 120, 'public' => true,
                         'suffix_ar' => 'دقيقة', 'suffix_en' => 'min',
                         'label_ar' => 'مهلة التحويل', 'label_en' => 'Transfer deadline'],

@@ -4,6 +4,7 @@ namespace App\Support\Promo;
 
 use App\Models\PromoCode;
 use App\Models\Restaurant;
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -66,10 +67,12 @@ final class PromoCodeNamer
 
     private static function uniqueCode(string $base, ?int $ignoreId): string
     {
+        // doc 111 — nor a customer's invite code, which the promo code would shadow.
         $taken = fn (string $code) => PromoCode::withTrashed()
             ->where('code', $code)
             ->when($ignoreId !== null, fn ($q) => $q->whereKeyNot($ignoreId))
-            ->exists();
+            ->exists()
+            || User::query()->whereRaw('UPPER(referral_code) = ?', [strtoupper($code)])->exists();
 
         if (! $taken($base)) {
             return $base;

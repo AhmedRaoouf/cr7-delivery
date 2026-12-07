@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Rules\NotAReferralCode;
 use Illuminate\Validation\Rule;
 
 class UpdatePromoCodeRequest extends FormRequest
@@ -51,7 +52,7 @@ class UpdatePromoCodeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['sometimes', 'required', 'string', 'max:50', 'unique:promo_codes,code,'.$this->route('promoCode')?->id],
+            'code' => ['sometimes', 'required', 'string', 'max:50', 'unique:promo_codes,code,'.$this->route('promoCode')?->id, new NotAReferralCode($this->route('promoCode')?->code)],
             'title_ar' => ['sometimes', 'required', 'string', 'max:255'],
             'title_en' => ['sometimes', 'required', 'string', 'max:255'],
             'type' => ['sometimes', 'required', 'in:fixed,percent,free_delivery'],

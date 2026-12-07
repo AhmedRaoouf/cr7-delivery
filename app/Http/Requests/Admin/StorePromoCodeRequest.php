@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Rules\NotAReferralCode;
 use Illuminate\Validation\Rule;
 
 class StorePromoCodeRequest extends FormRequest
@@ -53,7 +54,7 @@ class StorePromoCodeRequest extends FormRequest
         return [
             // doc 96 — all three may be left empty; `PromoCodeNamer` makes them from
             // the places and the amount.
-            'code' => ['nullable', 'string', 'max:50', 'regex:/^[A-Z0-9_-]+$/', 'unique:promo_codes,code'],
+            'code' => ['nullable', 'string', 'max:50', 'regex:/^[A-Z0-9_-]+$/', 'unique:promo_codes,code', new NotAReferralCode],
             'title_ar' => ['nullable', 'string', 'max:255'],
             'title_en' => ['nullable', 'string', 'max:255'],
             'type' => ['required', 'in:fixed,percent,free_delivery'],

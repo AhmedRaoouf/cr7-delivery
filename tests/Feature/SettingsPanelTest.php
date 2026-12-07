@@ -117,7 +117,7 @@ class SettingsPanelTest extends TestCase
         $groups = collect($response->json('data'))->keyBy('key');
 
         $this->assertSame(
-            ['delivery', 'cart', 'payment', 'referral', 'settlements', 'ring', 'timeouts', 'dispatch', 'kitchen', 'errands', 'codes', 'otp', 'session', 'addresses', 'direct', 'amendments', 'catalog', 'support'],
+            ['delivery', 'cart', 'payment', 'referral', 'settlements', 'ring', 'timeouts', 'dispatch', 'kitchen', 'errands', 'codes', 'otp', 'session', 'addresses', 'direct', 'amendments', 'prescriptions', 'catalog', 'support'],
             $groups->keys()->all(),
         );
 

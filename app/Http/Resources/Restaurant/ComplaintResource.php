@@ -27,7 +27,18 @@ class ComplaintResource extends JsonResource
             'customer_first_name' => $firstName,
             'order' => $this->whenLoaded('order', fn () => $this->order ? [
                 'order_number' => $this->order->order_number,
-                'items' => $this->order->items->map(fn ($i) => ['name' => $i->product_name_ar_snapshot, 'quantity' => $i->quantity]),
+                'items' => $this->order->items->map(fn ($i) => [
+                    'name' => $i->product_name_ar_snapshot,
+                    'quantity' => $i->quantity,
+                    'note' => $i->note,
+                    // The size or type the customer chose — the complaint is often about it.
+                    'options' => $i->options->map(fn ($o) => [
+                        'group_name_snapshot' => $o->group_name_snapshot,
+                        'group_name_en_snapshot' => $o->group_name_en_snapshot,
+                        'option_name_ar_snapshot' => $o->option_name_ar_snapshot,
+                        'option_name_en_snapshot' => $o->option_name_en_snapshot,
+                    ])->values(),
+                ]),
                 'total' => (float) $this->order->total,
             ] : null),
             'messages' => $this->whenLoaded('messages', fn () => $this->messages->where('visibility', 'all')->values()->map(fn ($m) => [

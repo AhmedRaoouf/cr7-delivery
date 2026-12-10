@@ -20,10 +20,12 @@ use App\Support\AdminOrderFilters;
 use App\Support\AdminScope;
 use App\Support\ApiResponse;
 use App\Support\AuditLogger;
+use App\Support\BoardQueue;
 use App\Support\DispatchService;
 use App\Support\DriverTrip;
 use App\Support\Lists\ListParams;
 use App\Support\Notifications\NotificationDispatcher;
+use App\Support\Notifications\OrderNotifications;
 use App\Support\Notifications\RingService;
 use App\Support\Otp;
 use Illuminate\Http\JsonResponse;
@@ -44,6 +46,8 @@ class OrderController extends Controller
         'orderGroup.payment.proofs',
         // doc 111 D-183 — «ألغاه: …» under the status.
         'cancelledHistory.actor:id,name',
+        // Raouf 2026-12-10 — the row lists what was ordered, sizes and types included.
+        'items.options',
     ];
 
     public function index(Request $request): JsonResponse
@@ -315,7 +319,7 @@ class OrderController extends Controller
 
         // doc 04 E-30 — Admin's extension is uncapped and independent of the restaurant's single-use one.
         // doc 99 §3 — until `ready_at`, whether or not a captain is already assigned.
-        $onTheCaptainsTrip = \App\Support\BoardQueue::kitchenPending($order);
+        $onTheCaptainsTrip = BoardQueue::kitchenPending($order);
 
         if ($order->status->value !== 'preparing' && ! $onTheCaptainsTrip) {
             throw new ApiException('invalid_transition', 'لا يمكن تمديد الوقت في حالة الطلب الحالية', 422);
@@ -325,7 +329,7 @@ class OrderController extends Controller
         AuditLogger::record($request->user(), 'orders.extend_prep', $order, ['extra_minutes' => $validated['extra_minutes']]);
 
         if ($onTheCaptainsTrip) {
-            app(\App\Support\Notifications\OrderNotifications::class)->prepExtended($order, (int) $validated['extra_minutes']);
+            app(OrderNotifications::class)->prepExtended($order, (int) $validated['extra_minutes']);
         }
 
         return ApiResponse::success($order->fresh(), 'تم تمديد وقت التحضير');

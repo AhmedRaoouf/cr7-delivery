@@ -133,6 +133,39 @@ class AdminOrderListExportTest extends TestCase
         return $text;
     }
 
+    /** Raouf 2026-12-10 — the row says what was ordered: the pizza's size, the line's note. */
+    public function test_each_row_carries_its_items_with_the_chosen_size(): void
+    {
+        $this->actingAsSuperAdmin();
+        $place = $this->makeRestaurant('هوت بيتزا');
+        $pizza = $this->makeProduct($place, 'بيتزا مارجريتا', 120);
+        $order = $this->makeOrder($place);
+        $item = $order->items()->create([
+            'product_id' => $pizza->id,
+            'product_name_ar_snapshot' => 'بيتزا مارجريتا',
+            'product_name_en_snapshot' => 'Margherita',
+            'unit_price_snapshot' => 120,
+            'options_total' => 0,
+            'quantity' => 2,
+            'line_total' => 240,
+            'note' => 'بدون زيتون',
+        ]);
+        $item->options()->create([
+            'group_name_snapshot' => 'الحجم',
+            'group_name_en_snapshot' => 'Size',
+            'option_name_ar_snapshot' => 'كبير',
+            'option_name_en_snapshot' => 'Large',
+            'price_delta_snapshot' => 0,
+        ]);
+
+        $row = $this->getJson('/api/v1/admin/orders')->assertOk()->json('data.0');
+
+        $this->assertSame('بيتزا مارجريتا', $row['items'][0]['product_name_ar_snapshot']);
+        $this->assertSame('بدون زيتون', $row['items'][0]['note']);
+        $this->assertSame('الحجم', $row['items'][0]['options'][0]['group_name_snapshot']);
+        $this->assertSame('كبير', $row['items'][0]['options'][0]['option_name_ar_snapshot']);
+    }
+
     public function test_the_list_narrows_to_one_place(): void
     {
         $this->actingAsSuperAdmin();

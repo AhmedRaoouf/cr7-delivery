@@ -57,7 +57,7 @@ class ComplaintController extends Controller
     {
         $this->ensureVisible($request, $complaint);
 
-        return ApiResponse::success(new ComplaintResource($complaint->load(['user', 'order.items', 'messages'])));
+        return ApiResponse::success(new ComplaintResource($complaint->load(['user', 'order.items.options', 'messages'])));
     }
 
     public function addMessage(Request $request, Complaint $complaint): JsonResponse

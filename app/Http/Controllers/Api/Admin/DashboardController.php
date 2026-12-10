@@ -13,8 +13,8 @@ use App\Models\Payment;
 use App\Models\ProductPriceRequest;
 use App\Models\Setting;
 use App\Support\AdminScope;
-use App\Support\AutoAssign;
 use App\Support\ApiResponse;
+use App\Support\AutoAssign;
 use App\Support\BusinessTime;
 use App\Support\Catalog\PriceApproval;
 use App\Support\DriverPresence;
@@ -455,8 +455,14 @@ class DashboardController extends Controller
     {
         $orders = AdminScope::applyToOrders(Order::query(), $request->user())
             ->whereNotIn('status', ['delivered', 'cancelled'])
-            ->with(['restaurant:id,name_ar,latitude,longitude', 'driver:id,current_lat,current_lng'])
-            ->get(['id', 'order_number', 'status', 'restaurant_id', 'driver_id', 'delivery_latitude', 'delivery_longitude']);
+            ->with(['restaurant:id,name_ar,latitude,longitude', 'driver:id,user_id,current_lat,current_lng', 'driver.user:id,name'])
+            // The app's «جارية» list reads these rows as cards, not only as pins: without
+            // the total and the names every card read «‪0‬ ج.م» and «—».
+            ->get([
+                'id', 'order_number', 'status', 'restaurant_id', 'driver_id', 'delivery_latitude', 'delivery_longitude',
+                'total', 'restaurant_name_snapshot', 'customer_name_snapshot', 'guest_customer_name', 'origin',
+                'payment_method', 'placed_at', 'created_at',
+            ]);
 
         return ApiResponse::success($orders);
     }

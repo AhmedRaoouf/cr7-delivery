@@ -166,6 +166,21 @@ class AdminOrderListExportTest extends TestCase
         $this->assertSame('كبير', $row['items'][0]['options'][0]['option_name_ar_snapshot']);
     }
 
+    /** The app's «جارية» cards read the live rows: a total and the names, not only pins. */
+    public function test_live_rows_carry_what_a_card_prints(): void
+    {
+        $this->actingAsSuperAdmin();
+        $place = $this->makeRestaurant('ابن البلد');
+        $this->makeOrder($place, ['status' => 'preparing', 'customer_name_snapshot' => 'حبيبة']);
+
+        $row = $this->getJson('/api/v1/admin/dashboard/live-orders')->assertOk()->json('data.0');
+
+        $this->assertEquals(120, $row['total']);
+        $this->assertSame('ابن البلد', $row['restaurant_name_snapshot']);
+        $this->assertSame('حبيبة', $row['customer_name_snapshot']);
+        $this->assertArrayHasKey('delivery_latitude', $row);
+    }
+
     public function test_the_list_narrows_to_one_place(): void
     {
         $this->actingAsSuperAdmin();

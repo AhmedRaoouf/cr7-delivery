@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Concerns\FallsBackToArabic;
 use App\Models\DeviceToken;
 use App\Models\Notification;
+use App\Models\Product;
+use App\Models\Restaurant;
 use App\Models\User;
 use App\Support\ApiResponse;
 use App\Support\AuditLogger;
@@ -15,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 /**
  * doc 08 §7 — POST /admin/notifications/broadcast {audience, title_ar, title_en, body_ar, body_en, deep_link}.
@@ -50,8 +53,26 @@ class NotificationBroadcastController extends Controller
             'title_en' => ['required', 'string', 'max:255'],
             'body_ar' => ['required', 'string', 'max:1000'],
             'body_en' => ['required', 'string', 'max:1000'],
-            'deep_link' => ['nullable', 'string'],
+            'deep_link' => ['nullable', 'string', 'max:255'],
+            // Raouf 2026-12-10: «لما يدوس عليها تودّي على مطعم أو منتج». The office picks
+            // one from a list; the link is built here so nobody types a URL.
+            'target_type' => ['nullable', 'in:none,restaurant,product'],
+            'target_id' => ['nullable', 'required_if:target_type,restaurant,product', 'integer', 'min:1'],
         ]);
+
+        $target = $validated['target_type'] ?? 'none';
+        if ($target !== 'none') {
+            $exists = $target === 'restaurant'
+                ? Restaurant::query()->whereKey($validated['target_id'])->exists()
+                : Product::query()->whereKey($validated['target_id'])->exists();
+            if (! $exists) {
+                throw ValidationException::withMessages([
+                    'target_id' => [$target === 'restaurant' ? 'المكان غير موجود' : 'المنتج غير موجود'],
+                ]);
+            }
+            // The same `cr7://` row scheme the app parses for every notification row.
+            $validated['deep_link'] = sprintf('cr7://%s/%d', $target === 'restaurant' ? 'r' : 'p', $validated['target_id']);
+        }
 
         $type = match ($validated['audience']) {
             'customers' => UserType::Customer,

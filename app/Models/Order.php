@@ -45,6 +45,7 @@ class Order extends Model
         // was typed (D-101) and what the captain handed the place (D-103).
         'ring_attempts', 'ring_next_at', 'pickup_code_required', 'delivery_code_required',
         'free_delivery_reason', 'delivery_address_snapshot', 'place_paid_amount',
+        'delivery_discount_share',
         // doc 99 D-172 — the latest amendment's status, and the restarted answer window.
         'amendment_status', 'answer_window_started_at',
     ];
@@ -276,6 +277,7 @@ class Order extends Model
             'discount_share' => 'decimal:2',
             'place_discount' => 'decimal:2',
             'delivery_fee_share' => 'decimal:2',
+            'delivery_discount_share' => 'decimal:2',
             'platform_fee_share' => 'decimal:2',
             'cancellation_fee' => 'decimal:2',
             'total' => 'decimal:2',

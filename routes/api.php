@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Admin\ComplaintController as AdminComplaintControll
 use App\Http\Controllers\Api\Admin\CuisineController;
 use App\Http\Controllers\Api\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Api\Admin\DeliveryDiscountController;
 use App\Http\Controllers\Api\Admin\DeliveryIssueController as AdminDeliveryIssueController;
 use App\Http\Controllers\Api\Admin\DeliveryPricingRuleController;
 use App\Http\Controllers\Api\Admin\DirectOrderController as AdminDirectOrderController;
@@ -883,6 +884,11 @@ Route::prefix('v1')->group(function () {
         Route::post('/promo-codes', [PromoCodeController::class, 'store']);
         Route::patch('/promo-codes/{promoCode}', [PromoCodeController::class, 'update']);
         Route::delete('/promo-codes/{promoCode}', [PromoCodeController::class, 'destroy'])->middleware('permission:promos.manage');
+        // Operator, 2026-12-11 — a percentage off the delivery fee, no code to type.
+        Route::get('/delivery-discounts', [DeliveryDiscountController::class, 'index'])->middleware('permission:promos.view');
+        Route::post('/delivery-discounts', [DeliveryDiscountController::class, 'store'])->middleware('permission:promos.manage');
+        Route::patch('/delivery-discounts/{deliveryDiscount}', [DeliveryDiscountController::class, 'update'])->middleware('permission:promos.manage');
+        Route::delete('/delivery-discounts/{deliveryDiscount}', [DeliveryDiscountController::class, 'destroy'])->middleware('permission:promos.manage');
 
         Route::get('/banners', [AdminBannerController::class, 'index']);
         Route::get('/banners/{banner}', [AdminBannerController::class, 'show']);

@@ -4,6 +4,7 @@ namespace App\Http\Resources\Customer;
 
 use App\Models\StoreCategory;
 use App\Support\Catalog\RatingBadge;
+use App\Support\DeliveryDiscounts;
 use App\Support\FreeDeliveryThreshold;
 use App\Support\Geo;
 use App\Support\Locale;
@@ -55,7 +56,13 @@ class RestaurantDetailResource extends JsonResource
             'rating_badge' => RatingBadge::for($this->resource),
             // doc 99 §8 — D-176: rows (`list`) or the two-column shelf (`grid`).
             'product_layout' => StoreCategory::layoutOf($this->storeCategory),
-            'delivery_fee' => $zone?->delivery_fee !== null ? (float) $zone->delivery_fee : null,
+            // Operator, 2026-12-11 — a live delivery discount on this place lowers the
+            // fee the card prints; `delivery_fee_before` is the price it replaced.
+            'delivery_fee' => $zone?->delivery_fee !== null
+                ? DeliveryDiscounts::after((float) $zone->delivery_fee, DeliveryDiscounts::percentFor($this->id))
+                : null,
+            'delivery_fee_before' => $zone?->delivery_fee !== null ? (float) $zone->delivery_fee : null,
+            'delivery_discount_percent' => DeliveryDiscounts::percentFor($this->id),
             // doc 97 — added to the customer's area fee when this place is in the basket.
             'delivery_surcharge' => (float) $this->delivery_surcharge,
             'free_delivery_over' => FreeDeliveryThreshold::of($zone?->free_delivery_over),

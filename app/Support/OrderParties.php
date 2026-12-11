@@ -271,9 +271,13 @@ final class OrderParties
             'declared_order_value' => $order->isDirect() ? round((float) $order->declared_order_value, 2) : null,
             'cash_to_collect' => $order->cashToCollect(),
             'free_delivery_reason' => $order->free_delivery_reason,
+            // Operator, 2026-12-11 — what a delivery discount took off this basket's fee.
+            'delivery_discount' => round((float) ($group?->delivery_discount_amount ?? 0), 2),
         ];
 
         if ($viewer !== 'customer') {
+            // The part of it the platform pays the captain (0 when the captain shared it).
+            $money['delivery_discount_captain_cover'] = round((float) ($order->delivery_discount_share ?? 0), 2);
             $money['restaurant_amount'] = $order->restaurant_amount;
             $money['paid_at_pickup'] = $order->place_paid_amount !== null
                 ? round((float) $order->place_paid_amount, 2)

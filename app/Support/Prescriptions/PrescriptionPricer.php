@@ -94,6 +94,17 @@ class PrescriptionPricer
             'delivery_fee' => $deliveryFee,
             'delivery_base_fee' => $delivery['delivery_base_fee'],
             'delivery_surcharge' => $delivery['surcharge'],
+            // Operator, 2026-12-11 — a live delivery discount on this pharmacy.
+            'delivery_discount' => $delivery['delivery_discount'] === null ? null : [
+                'id' => $delivery['delivery_discount']->id,
+                'title' => $delivery['delivery_discount']->title_ar,
+                'percent' => $delivery['delivery_discount']->percent,
+                'amount' => $delivery['delivery_discount_amount'],
+                'fee_before' => round($deliveryFee + $delivery['delivery_discount_amount'], 2),
+            ],
+            'delivery_discount_id' => $delivery['delivery_discount']?->id,
+            'delivery_discount_amount' => $delivery['delivery_discount_amount'],
+            'delivery_discount_captain_share' => $delivery['delivery_discount']?->captain_full_pay ? $delivery['delivery_discount_amount'] : 0.0,
             'platform_fee' => $platformFee,
             'outstanding_fees' => $outstandingFees,
             'total' => $total,

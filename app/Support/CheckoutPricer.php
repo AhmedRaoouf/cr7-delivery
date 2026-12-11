@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Exceptions\ApiException;
 use App\Models\Cart;
+use App\Models\DeliveryDiscount;
 use App\Models\DeliveryPricingRule;
 use App\Models\Order;
 use App\Models\OrderGroup;
@@ -60,6 +61,8 @@ class CheckoutPricer
             'free_delivery_applied' => $freeDeliveryApplied,
             'first_order_free' => $firstOrderFree,
             'delivery_fee' => $deliveryFee,
+            'delivery_discount' => $deliveryDiscount,
+            'delivery_discount_amount' => $deliveryDiscountAmount,
         ] = $this->delivery($user, $address, $byRestaurant->map(fn (Collection $lines) => $lines->first()->restaurant), $subtotal);
 
         // D-63 — the platform service fee. Charged **once per order group**, whatever
@@ -111,6 +114,10 @@ class CheckoutPricer
                 if ($promoModel->type->value === 'free_delivery') {
                     $deliveryFee = $surcharge;
                     $promoFreeDelivery = true;
+                    // The code waives the whole fee; a live delivery discount has
+                    // nothing left to take off.
+                    $deliveryDiscount = null;
+                    $deliveryDiscountAmount = 0.0;
                 } else {
                     $discountAmount = self::discountOn($promoModel, $restaurantSubtotals);
                 }
@@ -131,7 +138,13 @@ class CheckoutPricer
         // (doc 99 D-172) so a changed order is priced exactly as it was checked out.
         $shares = $this->shares($restaurantSubtotals, $discountAmount, $discountedIds, $deliveryFee, $platformFee);
 
-        $groups = $byRestaurant->map(function (Collection $lines, $restaurantId) use ($shares, $distances) {
+        // Operator, 2026-12-11 — the part of the delivery discount each place's captain is
+        // still paid on, split as the fee is. Zero when the captain shares the discount.
+        $captainCover = $deliveryDiscount !== null && $deliveryDiscount->captain_full_pay
+            ? $this->shares($restaurantSubtotals, 0.0, [], $deliveryDiscountAmount, 0.0)
+            : null;
+
+        $groups = $byRestaurant->map(function (Collection $lines, $restaurantId) use ($shares, $distances, $captainCover) {
             $restaurant = $lines->first()->restaurant;
             $share = $shares[(int) $restaurantId];
 
@@ -142,6 +155,7 @@ class CheckoutPricer
                 'subtotal' => $share['subtotal'],
                 'discount_share' => $share['discount_share'],
                 'delivery_fee_share' => $share['delivery_fee_share'],
+                'delivery_discount_share' => $captainCover === null ? 0.0 : $captainCover[(int) $restaurantId]['delivery_fee_share'],
                 'platform_fee_share' => $share['platform_fee_share'],
                 'meets_min_order' => $share['subtotal'] >= (float) $restaurant->min_order_value,
                 // The place's own window first, its zone's average after — the
@@ -271,6 +285,17 @@ class CheckoutPricer
             'extra_stop_fee' => $extraStopFee,
             'extra_stop_fee_total' => $extraStopFeeTotal,
             'delivery_fee' => $deliveryFee,
+            // Operator, 2026-12-11 — «الدليفري نص السعر»: what came off the delivery fee,
+            // and the offer that took it, so the app can print «خصم التوصيل ٥٠٪».
+            'delivery_discount' => $deliveryDiscount === null ? null : [
+                'id' => $deliveryDiscount->id,
+                'title' => $deliveryDiscount->title_ar,
+                'percent' => $deliveryDiscount->percent,
+                'amount' => $deliveryDiscountAmount,
+                'fee_before' => round($deliveryFee + $deliveryDiscountAmount, 2),
+            ],
+            'delivery_discount_id' => $deliveryDiscount?->id,
+            'delivery_discount_amount' => $deliveryDiscountAmount,
             'platform_fee' => $platformFee,
             'outstanding_fees' => $outstandingFees,
             'delivery_pricing_rule_id' => $pricingRule?->id,
@@ -316,7 +341,7 @@ class CheckoutPricer
      * basket would.
      *
      * @param  Collection<int|string, Restaurant>  $restaurants  keyed by restaurant id
-     * @return array{distances: Collection<int|string, float>, max_distance_km: float, pricing_rule: DeliveryPricingRule|null, delivery_base_fee: float, surcharge: float, extra_stop_fee: float, extra_stop_fee_total: float, free_delivery_applied: bool, first_order_free: bool, delivery_fee: float}
+     * @return array{distances: Collection<int|string, float>, max_distance_km: float, pricing_rule: DeliveryPricingRule|null, delivery_base_fee: float, surcharge: float, extra_stop_fee: float, extra_stop_fee_total: float, free_delivery_applied: bool, first_order_free: bool, delivery_fee: float, delivery_discount: DeliveryDiscount|null, delivery_discount_amount: float}
      */
     public function delivery(User $user, UserAddress $address, Collection $restaurants, float $subtotal): array
     {
@@ -369,6 +394,29 @@ class CheckoutPricer
         // because only one of them can be true again next week.
         $firstOrderFree = FirstOrderPerk::appliesTo($user);
 
+        // Operator, 2026-12-11 — a live delivery discount takes its percentage off the area
+        // fee and the extra stops (never the far-place surcharge, never the food). A fee
+        // already waived has nothing to take off.
+        $deliveryDiscount = null;
+        $deliveryDiscountAmount = 0.0;
+
+        if (! $freeDeliveryApplied && ! $firstOrderFree) {
+            $deliveryDiscount = DeliveryDiscounts::bestFor($restaurants->map(fn (Restaurant $r) => $r->id));
+
+            if ($deliveryDiscount !== null) {
+                $areaOff = DeliveryDiscounts::off(max(0.0, $deliveryBaseFee - $surcharge), $deliveryDiscount->percent);
+                $stopsOff = DeliveryDiscounts::off($extraStopFeeTotal, $deliveryDiscount->percent);
+                $deliveryBaseFee = round($deliveryBaseFee - $areaOff, 2);
+                $extraStopFeeTotal = round($extraStopFeeTotal - $stopsOff, 2);
+                $deliveryDiscountAmount = round($areaOff + $stopsOff, 2);
+
+                if ($deliveryDiscountAmount <= 0) {
+                    $deliveryDiscount = null;
+                    $deliveryDiscountAmount = 0.0;
+                }
+            }
+        }
+
         $deliveryFee = $freeDeliveryApplied || $firstOrderFree
             ? $surcharge
             : round($deliveryBaseFee + $extraStopFeeTotal, 2);
@@ -384,6 +432,8 @@ class CheckoutPricer
             'free_delivery_applied' => $freeDeliveryApplied,
             'first_order_free' => $firstOrderFree,
             'delivery_fee' => $deliveryFee,
+            'delivery_discount' => $deliveryDiscount,
+            'delivery_discount_amount' => $deliveryDiscountAmount,
         ];
     }
 

@@ -7,6 +7,7 @@ use App\Http\Middleware\ThrottlePerAccount;
 use App\Models\Banner;
 use App\Models\City;
 use App\Models\Cuisine;
+use App\Models\DeliveryDiscount;
 use App\Models\Faq;
 use App\Models\HomePopup;
 use App\Models\MenuCategory;
@@ -38,6 +39,8 @@ class ListsServiceProvider extends ServiceProvider
         Restaurant::class, RestaurantOpeningHour::class, MenuCategory::class, Product::class,
         ProductOptionGroup::class, ProductOption::class, Cuisine::class, StoreCategory::class,
         Banner::class, HomePopup::class, City::class, ServiceZone::class, Faq::class, StaticPage::class,
+        // Operator, 2026-12-11 — a place card prints the discounted delivery fee.
+        DeliveryDiscount::class,
     ];
 
     public function boot(Router $router): void

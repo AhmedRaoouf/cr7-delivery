@@ -92,6 +92,8 @@ class CreateOrderAction
                 'delivery_base_fee' => $quote['delivery_base_fee'],
                 'extra_stop_fee_total' => $quote['extra_stop_fee_total'],
                 'delivery_fee' => $quote['delivery_fee'],
+                'delivery_discount_id' => $quote['delivery_discount_id'] ?? null,
+                'delivery_discount_amount' => $quote['delivery_discount_amount'] ?? 0,
                 // D-63 — snapshot. Changing `platform.order_fee` afterwards must not
                 // re-price an order already placed.
                 'platform_fee' => $quote['platform_fee'],
@@ -159,6 +161,8 @@ class CreateOrderAction
                     'subtotal' => $groupQuote['subtotal'],
                     'discount_share' => $groupQuote['discount_share'],
                     'delivery_fee_share' => $groupQuote['delivery_fee_share'],
+                    // Operator, 2026-12-11 — the delivery discount the captain is still paid on.
+                    'delivery_discount_share' => $groupQuote['delivery_discount_share'] ?? 0,
                     'platform_fee_share' => $groupQuote['platform_fee_share'],
                     'total' => round(
                         $groupQuote['subtotal']

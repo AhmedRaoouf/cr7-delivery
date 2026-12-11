@@ -149,7 +149,7 @@ class CartFormatter
             // until the last screen of checkout. The quote is still what bills;
             // this is the same arithmetic from the same source, published early
             // enough that the basket cannot disagree with it.
-            ...self::deliveryEstimate($cart, Restaurant::surchargeOf($itemsByRestaurant->map(fn ($lines) => $lines->first()->restaurant))),
+            ...self::deliveryEstimate($cart, Restaurant::surchargeOf($itemsByRestaurant->map(fn ($lines) => $lines->first()->restaurant)), DeliveryDiscounts::bestFor($itemsByRestaurant->keys())?->percent ?? 0),
             'issues' => $basketIssues,
         ];
     }
@@ -164,11 +164,13 @@ class CartFormatter
      *
      * @return array<string, mixed>
      */
-    private static function deliveryEstimate(Cart $cart, float $surcharge): array
+    private static function deliveryEstimate(Cart $cart, float $surcharge, int $discountPercent = 0): array
     {
         // Through the catalogue, so a stored `0` reads as zero rather than as «unset», and
         // the fallback is the declared default rather than a second copy of it here.
-        $extraStopFee = SettingsCatalog::float('delivery.extra_stop_fee');
+        // Operator, 2026-12-11 — a live delivery discount on a place in the basket: the
+        // estimate is the price checkout will quote (area fee and stops, not surcharge).
+        $extraStopFee = DeliveryDiscounts::after(SettingsCatalog::float('delivery.extra_stop_fee'), $discountPercent);
 
         $address = $cart->user->defaultAddress()->with('serviceZone')->first()
             ?? $cart->user->addresses()->with('serviceZone')->latest()->first();
@@ -177,9 +179,10 @@ class CartFormatter
             return [
                 'delivery_address_id' => $address->id,
                 // doc 97 — a far place's surcharge rides on the base, as the quote's does.
-                'delivery_base_fee' => round((float) $address->serviceZone->delivery_fee + $surcharge, 2),
+                'delivery_base_fee' => round(DeliveryDiscounts::after((float) $address->serviceZone->delivery_fee, $discountPercent) + $surcharge, 2),
                 'delivery_surcharge' => $surcharge,
                 'extra_stop_fee' => $extraStopFee,
+                'delivery_discount_percent' => $discountPercent,
             ];
         }
 
@@ -190,9 +193,10 @@ class CartFormatter
 
         return [
             'delivery_address_id' => null,
-            'delivery_base_fee' => round((float) ($cheapest?->delivery_fee ?? 0) + $surcharge, 2),
+            'delivery_base_fee' => round(DeliveryDiscounts::after((float) ($cheapest?->delivery_fee ?? 0), $discountPercent) + $surcharge, 2),
             'delivery_surcharge' => $surcharge,
             'extra_stop_fee' => $extraStopFee,
+            'delivery_discount_percent' => $discountPercent,
         ];
     }
 }

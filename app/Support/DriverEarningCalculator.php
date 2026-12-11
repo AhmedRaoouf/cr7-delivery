@@ -24,12 +24,17 @@ class DriverEarningCalculator
      */
     public static function calculate(Order $order, Driver $driver): float
     {
+        // Operator, 2026-12-11 — a delivery discount with `captain_full_pay` is the
+        // platform's gift, not the captain's: the captain's percentage is taken of the
+        // fee before the discount, and the platform margin below absorbs it.
+        $fee = (float) $order->delivery_fee_share + (float) ($order->delivery_discount_share ?? 0);
+
         return round(match ($driver->earning_type->value) {
             'fixed' => (float) $driver->earning_value,
             'per_km' => (float) $driver->earning_value * (float) $order->distance_km,
             'percent_of_delivery_fee' => (float) $driver->earning_value > 0
-                ? (float) $order->delivery_fee_share * (float) $driver->earning_value / 100
-                : DeliveryCommission::driverShare((float) $order->delivery_fee_share),
+                ? $fee * (float) $driver->earning_value / 100
+                : DeliveryCommission::driverShare($fee),
             default => 0.0,
         }, 2);
     }

@@ -24,7 +24,7 @@ class OrderGroup extends Model
         'delivery_latitude', 'delivery_longitude', 'max_distance_km',
         'delivery_pricing_rule_id', 'subtotal', 'discount_amount', 'promo_code_id',
         'delivery_base_fee', 'extra_stop_fee_total', 'delivery_fee', 'platform_fee',
-        'outstanding_fees', 'total',
+        'outstanding_fees', 'total', 'delivery_discount_id', 'delivery_discount_amount',
         'rollup_status', 'customer_note', 'delivery_instructions', 'placed_at',
         'confirmation_opened_at', 'confirm_deadline_at', 'confirmed_at', 'confirmed_by',
         'completed_at',

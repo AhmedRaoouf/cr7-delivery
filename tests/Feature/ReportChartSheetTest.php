@@ -265,7 +265,7 @@ class ReportChartSheetTest extends TestCase
 
         $entries = $this->unzip($response->streamedContent());
         $strings = $this->text($entries);
-        $this->assertStringContainsString('الأصناف الأكثر مبيعًا', $strings);
+        $this->assertStringContainsString('مبيعات الأصناف', $strings);
         $this->assertStringContainsString('كبدة إسكندراني', $strings);
         // No chart is drawn on `RES-21`, so no chart sheet.
         $this->assertArrayNotHasKey('xl/worksheets/sheet2.xml', $entries);

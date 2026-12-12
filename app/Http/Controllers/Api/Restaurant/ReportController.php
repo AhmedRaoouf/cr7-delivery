@@ -209,7 +209,7 @@ class ReportController extends Controller
 
         return ReportExporter::stream(
             'top-products-'.BusinessTime::now()->format('Ymd-Hi').'.xlsx',
-            'الأصناف الأكثر مبيعًا — '.$restaurant->name_ar,
+            'مبيعات الأصناف — '.$restaurant->name_ar,
             ['الصنف', 'الكمية المباعة', 'الإيراد'],
             (function () use ($rows): Generator {
                 foreach ($rows as $row) {

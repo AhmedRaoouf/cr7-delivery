@@ -325,6 +325,20 @@ class OrderNotifications
 
     private function confirmed(Order $order): void
     {
+        // `starts_without_waiting` — confirmed with the transfer still owed: the customer is
+        // told to pay, not that everything is settled.
+        if ($order->orderGroup?->payment?->status?->value === 'awaiting_proof') {
+            $this->toCustomer($order, 'payment.due', [
+                'amount' => $this->money($order->orderGroup->payment->amount ?: $order->orderGroup->total),
+            ], deepLink: 'cr7://order/'.$order->order_group_id.'/pay');
+
+            $this->toRestaurant($order, 'order.confirmed_restaurant', [
+                'order_number' => $order->order_number,
+            ]);
+
+            return;
+        }
+
         $this->toCustomer($order, 'order.confirmed', [
             'restaurant' => $this->restaurantName($order),
         ]);

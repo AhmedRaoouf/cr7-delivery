@@ -134,6 +134,14 @@ final class OrderDeadlines
                 continue;
             }
 
+            // `starts_without_waiting` — the food was cooking before the money came. Cancelling
+            // it now throws away a meal the place has made; the captain collects cash instead.
+            if (self::cookingBeforePayment($payment->orderGroup)) {
+                self::collectCashInstead($payment);
+
+                continue;
+            }
+
             DB::transaction(function () use ($payment) {
                 $payment->update(['status' => 'failed', 'failure_reason' => 'deadline_passed']);
                 self::cancel($payment->orderGroup, OrderStatus::AwaitingPayment, 'payment_not_received');
@@ -141,6 +149,31 @@ final class OrderDeadlines
         }
 
         return $payments->count();
+    }
+
+    /** No sub-order waits on the transfer, and one is live past confirmation. */
+    private static function cookingBeforePayment(OrderGroup $group): bool
+    {
+        $statuses = $group->orders()->pluck('status')->map(fn ($s) => $s instanceof OrderStatus ? $s->value : (string) $s);
+
+        return ! $statuses->contains(OrderStatus::AwaitingPayment->value)
+            && $statuses->contains(fn ($s) => ! in_array($s, ['cancelled', 'delivered', 'delivery_issue'], true));
+    }
+
+    /** What «ادفع نقدًا بدلًا من ذلك» does, done by the clock: the captain collects. */
+    private static function collectCashInstead(Payment $payment): void
+    {
+        DB::transaction(function () use ($payment) {
+            $group = $payment->orderGroup;
+
+            $payment->update([
+                'method' => 'cash', 'status' => 'pending', 'amount' => 0,
+                'gate_opened_at' => null, 'deadline_at' => null,
+                'failure_reason' => 'transfer_not_received_collect_cash',
+            ]);
+            $group->update(['payment_method' => 'cash']);
+            $group->orders()->whereNotIn('status', ['cancelled', 'delivered', 'delivery_issue'])->update(['payment_method' => 'cash']);
+        });
     }
 
     private static function cancel(OrderGroup $group, OrderStatus $from, string $reason): void

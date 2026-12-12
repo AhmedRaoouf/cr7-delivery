@@ -271,6 +271,32 @@ class ReportChartSheetTest extends TestCase
         $this->assertArrayNotHasKey('xl/worksheets/sheet2.xml', $entries);
     }
 
+    public function test_res_21_lists_every_item_sold_and_finds_one_by_name(): void
+    {
+        // Operator, 2026-12-12 — «عايزين نجيب صنف باع قد ايه»: the screen stopped at ten.
+        $restaurant = $this->makeRestaurant('ابن البلد');
+        $lines = [];
+        for ($i = 1; $i <= 12; $i++) {
+            $lines[] = ['صنف '.$i, $i, 10.0 * $i];
+        }
+        $lines[] = ['كبدة إسكندراني', 1, 65.0];
+        $this->deliveredOrder($restaurant, '2026-01-07 12:00:00', $lines);
+
+        Sanctum::actingAs($restaurant->owner);
+        $this->withHeader('X-App', 'restaurant');
+
+        $all = $this->getJson('/api/v1/restaurant/reports/top-products?filter[date_from]=2026-01-01&filter[date_to]=2026-01-31')->assertOk()->json('data');
+        $this->assertCount(13, $all);
+
+        $found = $this->getJson('/api/v1/restaurant/reports/top-products?filter[date_from]=2026-01-01&filter[date_to]=2026-01-31&filter[q]='.rawurlencode('كبدة'))->assertOk()->json('data');
+        $this->assertCount(1, $found);
+        $this->assertSame('كبدة إسكندراني', $found[0]['name_ar']);
+        $this->assertEquals(1, $found[0]['quantity']);
+
+        $outside = $this->getJson('/api/v1/restaurant/reports/top-products?filter[date_from]=2026-02-01&filter[date_to]=2026-02-28')->assertOk()->json('data');
+        $this->assertCount(0, $outside);
+    }
+
     public function test_a_restaurant_cannot_download_another_restaurants_products(): void
     {
         $mine = $this->makeRestaurant('ابن البلد');

@@ -174,6 +174,27 @@ class RestaurantController extends Controller
     }
 
     /**
+     * Operator, 2026-12-12 (تاج محل) — «يبدأ التحضير فورًا في التحويل»: a transfer order for
+     * this place is confirmed when the place accepts it; the customer pays meanwhile.
+     */
+    public function startsWithoutWaiting(Request $request, Restaurant $restaurant): JsonResponse
+    {
+        $this->ensureInScope($request, $restaurant);
+
+        $enabled = (bool) $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
+        $before = (bool) $restaurant->starts_without_waiting;
+        $restaurant->update(['starts_without_waiting' => $enabled]);
+
+        if ($before !== $enabled) {
+            AuditLogger::record($request->user(), 'restaurants.starts_without_waiting', $restaurant, ['starts_without_waiting' => $enabled], ['starts_without_waiting' => $before]);
+        }
+
+        return ApiResponse::success($restaurant->fresh(), $enabled
+            ? 'سيبدأ المكان التحضير فور قبول طلبات التحويل'
+            : 'طلبات التحويل لهذا المكان تنتظر العميل قبل التحضير');
+    }
+
+    /**
      * doc 99 §4, D-172 — «صلاحية … مش لكل اليوزرات»: whether this place may propose a change
      * to a new order. Off by default; `restaurants.toggle_amendments`. Either name, the
      * same way the direct-orders switch takes either.

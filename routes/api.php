@@ -650,6 +650,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/restaurants/{restaurant}/reset-password', [RestaurantController::class, 'resetPassword'])->middleware('permission:restaurants.reset_password');
         Route::post('/restaurants/{restaurant}/direct-orders', [RestaurantController::class, 'directOrders'])->middleware('permission:restaurants.toggle_direct_orders');
         Route::post('/restaurants/{restaurant}/amendments', [RestaurantController::class, 'amendments'])->middleware('permission:restaurants.toggle_amendments');
+        Route::post('/restaurants/{restaurant}/starts-without-waiting', [RestaurantController::class, 'startsWithoutWaiting'])->middleware('permission:restaurants.update');
         Route::delete('/restaurants/{restaurant}', [RestaurantController::class, 'destroy'])->middleware('permission:restaurants.update');
 
         // Batch 67 — `scopeBindings()`: the child in the path must belong to the parent in

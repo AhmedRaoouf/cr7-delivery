@@ -134,7 +134,9 @@ class ReportController extends Controller
      */
     public function topProducts(Request $request): JsonResponse
     {
-        return ApiResponse::success($this->topProductRows($request, 10)->all());
+        // Operator, 2026-12-12 — «عايزين نجيب صنف باع قد ايه»: every item sold in the period,
+        // not the first ten. A place with three hundred items asks about the 200th too.
+        return ApiResponse::success($this->topProductRows($request, self::MAX_EXPORT_ROWS)->all());
     }
 
     /**
@@ -240,6 +242,11 @@ class ReportController extends Controller
             ->where('orders.restaurant_id', $restaurant->id)
             ->where('orders.status', 'delivered')
             ->whereBetween('orders.created_at', [$from, $to])
+            ->when(ListParams::of($request)->search() !== '', function ($query) use ($request) {
+                $like = '%'.ListParams::of($request)->search().'%';
+                $query->where(fn ($q) => $q->where('order_items.product_name_ar_snapshot', 'like', $like)
+                    ->orWhere('order_items.product_name_en_snapshot', 'like', $like));
+            })
             ->selectRaw('order_items.product_id as product_id')
             ->selectRaw('MAX(order_items.product_name_ar_snapshot) as name_ar')
             ->selectRaw('MAX(order_items.product_name_en_snapshot) as name_en')

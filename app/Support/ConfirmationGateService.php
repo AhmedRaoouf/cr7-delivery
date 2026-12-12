@@ -70,6 +70,12 @@ class ConfirmationGateService
             return;
         }
 
+        if ($isSingleRestaurant && $survivors->first()->restaurant?->starts_without_waiting) {
+            $this->confirmWithoutWaiting($group, $survivors);
+
+            return;
+        }
+
         $timeoutMinutes = (int) (Setting::query()->where('key', 'order.customer_confirm_timeout_minutes')->value('value') ?? 10);
 
         foreach ($survivors as $order) {
@@ -84,6 +90,38 @@ class ConfirmationGateService
         $group->update([
             'confirmation_opened_at' => now(),
             'confirm_deadline_at' => now()->addMinutes($timeoutMinutes),
+            'rollup_status' => RollupStatus::compute($group->orders()->get()->pluck('status')),
+        ]);
+    }
+
+    /**
+     * `restaurants.starts_without_waiting` (operator, 2026-12-12, تاج محل): a transfer order
+     * for one place is confirmed the moment the place accepts it, so the kitchen starts
+     * once and the order never comes back to «جديد». The transfer window opens at the
+     * same time — the customer still pays, and the office still checks the receipt;
+     * `OrderDeadlines::expirePayments` turns a transfer that never came into cash.
+     * The window opens first, so the «confirmed» push already knows money is owed.
+     *
+     * @param  Collection<int, Order>  $survivors
+     */
+    private function confirmWithoutWaiting(OrderGroup $group, $survivors): void
+    {
+        ConfirmOrderGroupAction::openTransfer($group);
+
+        foreach ($survivors as $order) {
+            $order->update(['status' => OrderStatus::Confirmed, 'confirmed_at' => now()]);
+            $order->statusHistory()->create([
+                'from_status' => OrderStatus::Accepted->value,
+                'to_status' => OrderStatus::Confirmed->value,
+                'actor_type' => OrderStatusActorType::System,
+                'reason_code' => 'auto_confirmed_place_starts_without_waiting',
+            ]);
+        }
+
+        $group->update([
+            'confirmation_opened_at' => now(),
+            'confirmed_at' => now(),
+            'confirmed_by' => 'system',
             'rollup_status' => RollupStatus::compute($group->orders()->get()->pluck('status')),
         ]);
     }

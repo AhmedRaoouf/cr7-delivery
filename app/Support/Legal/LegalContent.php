@@ -188,7 +188,7 @@ final class LegalContent
                 تسجّل برقم هاتفك، ويجب أن تكون بياناتك صحيحة وأن يكون الرقم رقمك أنت. أنت مسؤول عن كل ما يحدث عبر حسابك. حسابات الكباتن والمطاعم والموظفين تنشئها الإدارة.
 
                 ## الطلبات والأسعار
-                الأسعار المعروضة هي أسعار المطعم وقت الطلب وتشمل قيمة الأصناف فقط. تُضاف إليها رسوم التوصيل ورسوم الخدمة، ويظهر كل بند في ملخّص الطلب قبل التأكيد. يمكنك الطلب من ثلاثة مطاعم كحد أقصى في سلة واحدة برسوم توصيل واحدة.
+                الأسعار المعروضة هي أسعار المطعم وقت الطلب وتشمل قيمة الأصناف فقط. تُضاف إليها رسوم التوصيل ورسوم الخدمة، ويظهر كل بند في ملخّص الطلب قبل التأكيد. يمكنك الطلب من أكثر من مكان في سلة واحدة، في حدود العدد الذي يسمح به التطبيق.
                 لا يُعتمد الطلب إلا بعد رد المطعم عليه وتأكيدك أنت للمبلغ النهائي.
 
                 ## الدفع
@@ -228,7 +228,7 @@ final class LegalContent
                 You register with your phone number. Your details must be accurate and the number must be yours. You are responsible for everything done through your account. Captain, restaurant and staff accounts are created by the office.
 
                 ## Orders and prices
-                Prices shown are the restaurant's price at the time of ordering and cover the items only. A delivery fee and a service fee are added on top, and every line appears in the order summary before you confirm. You may order from up to three restaurants in one basket, with a single delivery fee.
+                Prices shown are the restaurant's price at the time of ordering and cover the items only. A delivery fee and a service fee are added on top, and every line appears in the order summary before you confirm. You may order from more than one place in one basket, up to the number the app allows.
                 An order is not final until the restaurant has answered it and you have confirmed the final amount.
 
                 ## Payment

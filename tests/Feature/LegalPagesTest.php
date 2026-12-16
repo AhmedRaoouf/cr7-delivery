@@ -44,7 +44,7 @@ class LegalPagesTest extends TestCase
             $this->assertStringContainsString('<title>', $html);
             $this->assertStringContainsString('name="description"', $html);
             $this->assertStringContainsString('rel="canonical" href="'.url('/'.$page).'"', $html);
-            $this->assertStringContainsString('2026-09-19', $html, "{$page}: last updated");
+            $this->assertStringContainsString(LegalContent::UPDATED, $html, "{$page}: last updated");
         }
     }
 
@@ -239,10 +239,10 @@ class LegalPagesTest extends TestCase
         // (each is asserted against the database in AccountDeletionTest).
         $this->assertStringNotContainsString('لا تُمحى تلقائيًا', $page['body_ar'].$policy['body_ar']);
         $this->assertStringNotContainsString('not erased automatically', $page['body_en'].$policy['body_en']);
-        foreach (['عناوينك المحفوظة', 'مفضّلتك', 'الصور المرفقة بشكاواك', 'رموز الإشعارات', 'إيصالات التحويل'] as $phrase) {
+        foreach (['عناوينك المحفوظة', 'مفضّلتك', 'الصور المرفقة بشكاواك', 'صور الروشتات', 'رموز الإشعارات', 'إيصالات التحويل'] as $phrase) {
             $this->assertStringContainsString($phrase, $page['body_ar'], $phrase);
         }
-        foreach (['saved addresses', 'favourites', 'photos attached to your complaints', 'push tokens', 'receipt images'] as $phrase) {
+        foreach (['saved addresses', 'favourites', 'photos attached to your complaints', 'prescription photos', 'push tokens', 'receipt images'] as $phrase) {
             $this->assertStringContainsString($phrase, $page['body_en'], $phrase);
         }
 

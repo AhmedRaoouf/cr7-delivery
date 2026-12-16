@@ -9,6 +9,7 @@ use App\Support\Auth\AccountErasure;
 use App\Support\FileUploader;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -17,7 +18,7 @@ use Illuminate\Support\Str;
  * One transaction: the user row is locked, the active-work check is repeated under the lock
  * (`409 active_order_blocks_deletion`), the personal data is erased by {@see AccountErasure},
  * and the row is anonymised and soft-deleted **last**. The files (profile photo, complaint
- * photos) are deleted only after the commit, so an erasure that rolled back has touched no
+ * and prescription photos) are deleted only after the commit, so an erasure that rolled back has touched no
  * file. Calling it again for an account that is already deleted does nothing.
  *
  * Self-service is for customers. A captain carries a wallet the office has to settle and a
@@ -40,7 +41,9 @@ class DeleteAccountAction
             return;
         }
 
-        $files = DB::transaction(function () use ($user) {
+        $privateFiles = [];
+
+        $files = DB::transaction(function () use ($user, &$privateFiles) {
             $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->trashed()) {
@@ -49,6 +52,7 @@ class DeleteAccountAction
 
             AccountErasure::assertNoActiveWork($locked);
 
+            $privateFiles = AccountErasure::privateFiles($locked);
             $files = AccountErasure::erase($locked);
             $anonymousTag = 'deleted_'.$locked->id.'_'.Str::random(6);
 
@@ -77,6 +81,8 @@ class DeleteAccountAction
         foreach ($files as $url) {
             FileUploader::deletePublic($url, holders: 0);
         }
+
+        Storage::disk('local')->delete($privateFiles);
 
         // The caller's instance still shows the old name; `refresh()` reads the row past its soft delete.
         $user->refresh();

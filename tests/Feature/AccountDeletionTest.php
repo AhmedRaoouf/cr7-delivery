@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Actions\Auth\DeleteAccountAction;
 use App\Actions\Customer\CreateOrderAction;
 use App\Enums\ErrandStatus;
+use App\Enums\PrescriptionStatus;
 use App\Models\Complaint;
 use App\Models\ComplaintMessage;
 use App\Models\Driver;
@@ -12,6 +13,7 @@ use App\Models\ErrandRequest;
 use App\Models\Notification;
 use App\Models\Order;
 use App\Models\OrderGroup;
+use App\Models\PrescriptionRequest;
 use App\Models\Rating;
 use App\Models\ScheduledOrder;
 use App\Models\User;
@@ -222,6 +224,57 @@ class AccountDeletionTest extends TestCase
         $rating = Rating::query()->where('user_id', $id)->sole();
         $this->assertNull($rating->comment);
         $this->assertSame(4, (int) $rating->stars);
+    }
+
+    public function test_prescription_photos_and_what_they_say_are_erased_and_an_open_one_is_cancelled(): void
+    {
+        Storage::fake('local');
+        $open = $this->prescription($this->customer, PrescriptionStatus::Quoted);
+        $done = $this->prescription($this->customer, PrescriptionStatus::Accepted);
+        $other = $this->prescription($this->makeCustomer(), PrescriptionStatus::Pending);
+
+        $this->client()->deleteJson('/api/v1/auth/account')->assertOk();
+
+        foreach ([$open, $done] as $rx) {
+            Storage::disk('local')->assertMissing($rx->images[0]['path']);
+            $row = $rx->fresh();
+            $this->assertSame([], $row->images);
+            $this->assertNull($row->note);
+            $this->assertNull($row->address_snapshot);
+            $this->assertNull($row->quote_items);
+            $this->assertNull($row->quote_note);
+            $this->assertNull($row->decline_note);
+            $this->assertSame('عنوان محذوف', $row->delivery_address_text);
+            $this->assertEquals(120, (float) $row->quote_total, 'the total stays for the accounts');
+        }
+        $this->assertSame(PrescriptionStatus::Cancelled, $open->fresh()->status);
+        $this->assertNotNull($open->fresh()->closed_at);
+        $this->assertSame(PrescriptionStatus::Accepted, $done->fresh()->status);
+
+        // Somebody else's prescription is untouched.
+        Storage::disk('local')->assertExists($other->images[0]['path']);
+        $this->assertSame('حساسية بنسلين', $other->fresh()->note);
+        $this->assertSame(PrescriptionStatus::Pending, $other->fresh()->status);
+    }
+
+    private function prescription(User $customer, PrescriptionStatus $status): PrescriptionRequest
+    {
+        $path = 'prescriptions/'.uniqid().'.jpg';
+        Storage::disk('local')->put($path, 'photo');
+
+        return PrescriptionRequest::query()->create([
+            'user_id' => $customer->id,
+            'restaurant_id' => $this->order->restaurant_id,
+            'address_snapshot' => ['street' => 'شارع البحر'],
+            'delivery_address_text' => 'شارع البحر، عمارة 12',
+            'status' => $status,
+            'images' => [['path' => $path, 'mime' => 'image/jpeg', 'bytes' => 5, 'width' => 1, 'height' => 1]],
+            'note' => 'حساسية بنسلين',
+            'quote_total' => 120,
+            'quote_items' => [['name' => 'Augmentin', 'quantity' => 1, 'price' => 120]],
+            'quote_note' => 'بعد الأكل',
+            'decline_note' => 'ملاحظة',
+        ]);
     }
 
     public function test_the_restaurant_and_the_captain_still_read_the_order_with_the_anonymised_customer(): void

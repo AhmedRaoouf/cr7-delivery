@@ -25,7 +25,7 @@ namespace App\Support\Legal;
 final class LegalContent
 {
     /** The «last updated» date printed on every page. Bump it when the text changes. */
-    public const UPDATED = '2026-09-19';
+    public const UPDATED = '2026-12-16';
 
     /** @return array{slug: string, title_ar: string, title_en: string, body_ar: string, body_en: string} */
     public static function privacy(): array
@@ -51,6 +51,7 @@ final class LegalContent
                 - موقعك الدقيق أثناء استخدامك التطبيق فقط، لعرض المطاعم التي تصل إليك وحساب رسوم التوصيل وتحديد عنوانك. يمكنك رفض الإذن واختيار العنوان يدويًا.
                 - التقييمات والشكاوى وطلبات المشاوير، بما فيها النصوص والصور التي ترفقها.
                 - صورة إيصال التحويل ورقم العملية إذا دفعت بفودافون كاش أو إنستا باي.
+                - صور الروشتة وملاحظتك عليها إذا أرسلتها إلى صيدلية، وهي بيانات صحية. نستخدمها فقط لتسعّر الصيدلية طلبك وتجهّزه، ولا تُستخدم للتسويق أو الإعلانات.
 
                 ## ما نجمعه من الكباتن
                 - الموقع الدقيق، بما في ذلك أثناء عمل التطبيق في الخلفية، طوال الوقت الذي تكون فيه على الوردية (متاحًا لاستلام الطلبات). نستخدمه لاقتراح الطلبات القريبة، وتتبّع التوصيل وعرضه على العميل والمطعم أثناء الطلب، واحتساب المسافة والمستحقات، وحل النزاعات. لا نتتبّع موقعك وأنت خارج الوردية.
@@ -62,7 +63,7 @@ final class LegalContent
 
                 ## الأذونات التي يطلبها التطبيق
                 - الموقع: لما سبق. للعملاء أثناء الاستخدام فقط، وللكباتن أثناء الوردية (وفي الخلفية).
-                - الكاميرا والصور: فقط حين تختار إرفاق صورة (إيصال أو شكوى أو وثيقة).
+                - الكاميرا والصور: فقط حين تختار إرفاق صورة (إيصال أو شكوى أو روشتة أو وثيقة).
                 - الإشعارات: لإبلاغك بحالة الطلب والعروض الجديدة.
 
                 ## كيف نستخدم بياناتك
@@ -70,6 +71,7 @@ final class LegalContent
 
                 ## مع من نشاركها
                 - المطعم: اسمك الأول وأصناف طلبك وملاحظاته.
+                - الصيدلية: صور الروشتة وملاحظتك، للصيدلية التي اخترتها أنت وحدها. ويمكن لموظفي الإدارة المخوّلين الاطلاع عليها للدعم وحل الشكاوى. ولا يراها الكابتن.
                 - الكابتن: اسمك ورقم هاتفك وعنوانك وموضع الدبوس، طوال الرحلة فقط. وترى أنت اسم الكابتن ورقمه وموقعه المباشر أثناء الطلب.
                 - مزوّدو الخدمة الذين يعالجون بيانات بالنيابة عنا: Firebase Cloud Messaging من Google لإرسال الإشعارات (رمز الجهاز ونص الإشعار)؛ Pusher (المجموعة الأوروبية) لتحديثات الطلب الفورية؛ Mapbox وOpenFreeMap لخرائط العرض؛ Mapbox وOpenStreetMap للبحث عن العناوين ورسم المسارات، ويستلمان نصّ البحث أو الإحداثيات من خادمنا؛ ومزوّد الرسائل النصية ZADX لإرسال رمز التحقق إلى رقم هاتفك.
                 - الجهات الرسمية عند وجود التزام قانوني أو أمر قضائي.
@@ -80,13 +82,13 @@ final class LegalContent
 
                 ## الاحتفاظ والحذف
                 يمكن للعميل حذف حسابه من داخل التطبيق: شاشة الحساب ← «حذف الحساب». لا يتم الحذف ما دام لديك طلب أو مشوار جارٍ أو طلب مجدول لم يُرسل بعد؛ انتظر اكتماله أو ألغِه أولًا.
-                عند الحذف يُمحى فورًا ونهائيًا: صورتك الشخصية، وعناوينك المحفوظة (بما فيها ما أزلته من القائمة سابقًا)، ومفضّلتك، وسلّتك، وإشعاراتك، وطلباتك المجدولة المنتهية، والصور المرفقة بشكاواك، ورموز الإشعارات، وكل جلسات الدخول، وبيانات التحقق من هاتفك والحسابات المرتبطة. ويُستبدل اسمك بـ«مستخدم محذوف»، ويُستبدل هاتفك وبريدك بقيم مجهولة، ويُزال تاريخ الميلاد والجنس، ويُغلق الحساب ولا يمكن الدخول به.
+                عند الحذف يُمحى فورًا ونهائيًا: صورتك الشخصية، وعناوينك المحفوظة (بما فيها ما أزلته من القائمة سابقًا)، ومفضّلتك، وسلّتك، وإشعاراتك، وطلباتك المجدولة المنتهية، والصور المرفقة بشكاواك، وصور الروشتات وملاحظاتها وأسماء الأدوية المسعّرة، ورموز الإشعارات، وكل جلسات الدخول، وبيانات التحقق من هاتفك والحسابات المرتبطة. ويُستبدل اسمك بـ«مستخدم محذوف»، ويُستبدل هاتفك وبريدك بقيم مجهولة، ويُزال تاريخ الميلاد والجنس، ويُغلق الحساب ولا يمكن الدخول به.
                 نحتفظ بسجلات الطلبات والمدفوعات والاستردادات والتسويات (المبالغ والمطعم والتوقيت والحالة)، وبصور إيصالات التحويل التي رفعتها وإيصالات مشتريات المشاوير، وبنص الشكاوى وعدد نجوم التقييمات، لأغراض المحاسبة والضرائب وتسوية النزاعات ومنع الاحتيال وما يفرضه القانون. غير أن هذه السجلات تفقد ما يدل عليك: يصبح اسمك عليها «مستخدم محذوف»، ويُزال رقم التواصل والملاحظات وتعليمات التوصيل وتعليقات التقييم، ويُستبدل عنوان الشارع باسم المنطقة، ويُقرَّب موضع الدبوس إلى نحو [[1]] كم، وتُمحى عناوين المشاوير وتفاصيلها. وتبقى مرتبطة بمعرّف داخلي لم يعد يحمل اسمك ولا هاتفك ولا بريدك.
                 وتُحذف عدّادات الرسائل النصية المخصصة لمنع إساءة الاستخدام تلقائيًا بعد [[30]] يومًا، وتبقى السجلات التقنية الأمنية للخادم (عنوان IP وتوقيت الطلبات) لمدة محدودة.
                 حسابات الكباتن والمطاعم تديرها الإدارة ولا تُحذف من التطبيق، ولا يستطيع من فقد هاتفه أو التطبيق الحذف من التطبيق. لهؤلاء طريقة الطلب المكتوب في صفحة حذف الحساب، وتُنفَّذ يدويًا خلال مدة أقصاها [[30]] يومًا بعد التحقق من هويتك.
 
                 ## حماية البيانات
-                تنتقل البيانات بين التطبيق والخادم عبر اتصال مشفّر (HTTPS). تُحفظ كلمات المرور مشفّرة، وتُحفظ وثائق الكباتن وإيصالات الدفع في تخزين خاص، ويقتصر الاطلاع على البيانات على من تتطلبه مهمته بحسب صلاحياته. لا توجد وسيلة نقل أو تخزين آمنة تمامًا، ونعمل على تقليل المخاطر باستمرار.
+                تنتقل البيانات بين التطبيق والخادم عبر اتصال مشفّر (HTTPS). تُحفظ كلمات المرور مشفّرة، وتُحفظ وثائق الكباتن وإيصالات الدفع وصور الروشتات في تخزين خاص، ويقتصر الاطلاع على البيانات على من تتطلبه مهمته بحسب صلاحياته. لا توجد وسيلة نقل أو تخزين آمنة تمامًا، ونعمل على تقليل المخاطر باستمرار.
 
                 ## حقوقك
                 يحق لك طلب الاطلاع على بياناتك وتصحيحها وحذفها والاعتراض على معالجتها، وذلك وفق القوانين المعمول بها، ومنها القانون رقم [[151]] لسنة [[2020]] بشأن حماية البيانات الشخصية. تواصل معنا عبر صفحة الدعم وسنرد خلال مدة معقولة.
@@ -117,6 +119,7 @@ final class LegalContent
                 - Your precise location while you are using the app, to show restaurants that reach you, price delivery and set your address. You can refuse the permission and pick an address manually.
                 - Ratings, complaints and errand requests, including any text and photos you attach.
                 - A photo of your transfer receipt and the transaction number, if you pay by Vodafone Cash or InstaPay.
+                - Photos of your prescription and your note on it, if you send one to a pharmacy. This is health data. We use it only so the pharmacy can price and prepare your order, never for marketing or advertising.
 
                 ## What we collect from captains
                 - Precise location, including while the app runs in the background, for as long as you are on shift (available to take orders). We use it to offer nearby orders, to track the delivery and show it to the customer and the restaurant during that order, to calculate distance and earnings, and to resolve disputes. We do not track your location while you are off shift.
@@ -128,7 +131,7 @@ final class LegalContent
 
                 ## Permissions the app asks for
                 - Location: for the purposes above — for customers while using the app only, for captains while on shift (including in the background).
-                - Camera and photos: only when you choose to attach a picture (a receipt, a complaint, a document).
+                - Camera and photos: only when you choose to attach a picture (a receipt, a complaint, a prescription, a document).
                 - Notifications: to tell you about your order and new offers.
 
                 ## How we use your data
@@ -136,6 +139,7 @@ final class LegalContent
 
                 ## Who receives it
                 - The restaurant: your first name, the items you ordered and their notes.
+                - The pharmacy: your prescription photos and note, only the pharmacy you chose. Authorised office staff can view them for support and disputes. The captain never sees them.
                 - The captain: your name, phone number, address and map pin, for the duration of the trip only. You see the captain's name, number and live location during your order.
                 - Service providers that process data on our behalf: Firebase Cloud Messaging by Google to deliver notifications (device token and notification text); Pusher (EU cluster) for real-time order updates; Mapbox and OpenFreeMap for the map display; Mapbox and OpenStreetMap for address search and routing, which receive the search text or coordinates from our server; and the SMS gateway ZADX, which sends the verification code to your phone number.
                 - Public authorities where the law or a court order requires it.
@@ -146,13 +150,13 @@ final class LegalContent
 
                 ## Retention and deletion
                 A customer can delete their account inside the app: Account screen → Delete account. Deletion does not go ahead while you have an order or errand in progress or a scheduled order that has not been sent yet; wait for it to finish or cancel it first.
-                When you delete, the following is erased at once and permanently: your profile photo, your saved addresses (including ones you removed from the list earlier), your favourites, your basket, your notifications, your finished scheduled orders, the photos attached to your complaints, your push tokens, every sign-in session, and your phone-verification and linked-account records. Your name is replaced with "Deleted user", your phone number and email are replaced with anonymous values, your date of birth and gender are removed, and the account is closed and cannot be signed in to.
+                When you delete, the following is erased at once and permanently: your profile photo, your saved addresses (including ones you removed from the list earlier), your favourites, your basket, your notifications, your finished scheduled orders, the photos attached to your complaints, your prescription photos with their notes and the medicines quoted, your push tokens, every sign-in session, and your phone-verification and linked-account records. Your name is replaced with "Deleted user", your phone number and email are replaced with anonymous values, your date of birth and gender are removed, and the account is closed and cannot be signed in to.
                 We keep order, payment, refund and settlement records (amounts, restaurant, times, status), the receipt images you uploaded for transfers and the receipts of errand purchases, the text of complaints and the star count of ratings, for accounting, tax, dispute resolution, fraud prevention and legal obligations. These records lose what identifies you: your name on them becomes "Deleted user", the contact number, notes, delivery instructions and review comments are removed, the street address is replaced by the area name, the map pin is coarsened to about 1 km, and errand addresses and details are erased. They stay attached to an internal identifier that no longer carries your name, phone number or email.
                 SMS send counters used to prevent abuse are deleted automatically after 30 days, and the server's technical security logs (IP address, request times) are kept for a limited period.
                 Captain and restaurant accounts are managed by the office and cannot be deleted from the app, and someone who has lost their phone or the app cannot delete from it. For them there is the written request on the Delete account page, carried out by hand within 30 days at most after we verify your identity.
 
                 ## Security
-                Data travels between the app and the server over an encrypted connection (HTTPS). Passwords are stored hashed, captain documents and payment receipts are kept in private storage, and access to data is limited to those who need it for their role. No method of transmission or storage is perfectly secure, and we keep working to reduce the risk.
+                Data travels between the app and the server over an encrypted connection (HTTPS). Passwords are stored hashed, captain documents, payment receipts and prescription photos are kept in private storage, and access to data is limited to those who need it for their role. No method of transmission or storage is perfectly secure, and we keep working to reduce the risk.
 
                 ## Your rights
                 You may ask to access, correct or delete your data and to object to its processing, under the laws that apply, including Egypt's Law No. 151 of 2020 on the Protection of Personal Data. Contact us through the Support page and we will reply within a reasonable time.
@@ -295,6 +299,7 @@ final class LegalContent
                 - عناوينك المحفوظة، بما فيها ما أزلته من القائمة سابقًا.
                 - مفضّلتك وسلّتك وإشعاراتك وطلباتك المجدولة المنتهية.
                 - الصور المرفقة بشكاواك.
+                - صور الروشتات التي أرسلتها وملاحظاتها وأسماء الأدوية المسعّرة فيها.
                 - رموز الإشعارات وكل جلسات الدخول على جميع أجهزتك.
                 - بيانات التحقق من هاتفك وأي حساب مرتبط، وتاريخ ميلادك وجنسك.
                 - يُستبدل اسمك بـ«مستخدم محذوف»، ويُستبدل رقم هاتفك وبريدك الإلكتروني بقيم مجهولة، ويُغلق حسابك ولا يمكن الدخول به مرة أخرى، ويتحرر رقم هاتفك ويمكنك التسجيل به من جديد كحساب جديد.
@@ -331,6 +336,7 @@ final class LegalContent
                 - Your saved addresses, including ones you removed from the list earlier.
                 - Your favourites, basket, notifications and finished scheduled orders.
                 - The photos attached to your complaints.
+                - The prescription photos you sent, with their notes and the medicines quoted.
                 - Your push tokens and every sign-in session on all your devices.
                 - Your phone-verification and linked-account records, your date of birth and your gender.
                 - Your name is replaced with "Deleted user", your phone number and email are replaced with anonymous values, your account is closed and cannot be signed in to, and your phone number is released so you can register with it again as a new account.

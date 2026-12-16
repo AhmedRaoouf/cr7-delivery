@@ -4,6 +4,7 @@ namespace App\Support\Auth;
 
 use App\Enums\ErrandStatus;
 use App\Enums\OrderStatus;
+use App\Enums\PrescriptionStatus;
 use App\Exceptions\ApiException;
 use App\Models\ErrandRequest;
 use App\Models\Order;
@@ -23,15 +24,16 @@ use Illuminate\Support\Facades\DB;
  *
  * | | |
  * |---|---|
- * | **Erased** (hard delete) | saved addresses (soft-deleted ones too), favourites, the basket, notifications, scheduled orders that are over, sign-in sessions and tokens, linked social accounts, verified-phone rows, pending password-reset and OTP rows for the old phone, complaint photos, the profile photo |
- * | **Blanked** on records that stay | on every order, order group and errand of the customer: name → «مستخدم محذوف», contact phone, notes and instructions removed, the street address replaced by the area, the pin coarsened to ~1 km; review comments removed |
+ * | **Erased** (hard delete) | saved addresses (soft-deleted ones too), favourites, the basket, notifications, scheduled orders that are over, sign-in sessions and tokens, linked social accounts, verified-phone rows, pending password-reset and OTP rows for the old phone, complaint photos, prescription photos, the profile photo |
+ * | **Blanked** on records that stay | on every order, order group and errand of the customer: name → «مستخدم محذوف», contact phone, notes and instructions removed, the street address replaced by the area, the pin coarsened to ~1 km; review comments removed; on every prescription request: the note, the address and the medicines quoted |
  * | **Kept** | the orders, payments, refunds, wallet/settlement rows and the platform fee they carry (accounting, tax, disputes); transfer-receipt and errand-purchase-receipt images; complaint and rating rows (the complaint text stays, its photos go; the rating's comment goes); promo-usage rows; SMS send counters (auto-pruned at 30 days); audit logs |
  *
  * Nothing that another party's record points at is removed: the restaurant and the captain
  * still see the order, with the anonymised name and the area, and every foreign key holds.
  *
- * The caller wraps {@see self::erase()} in a transaction and deletes the returned files
- * **after** the commit — a rolled-back erasure must not have already deleted a photo.
+ * The caller wraps {@see self::erase()} in a transaction and deletes the returned files, and
+ * the {@see self::privateFiles()} it read before, **after** the commit — a rolled-back erasure
+ * must not have already deleted a photo.
  */
 final class AccountErasure
 {
@@ -112,11 +114,33 @@ final class AccountErasure
 
         self::blankOrders($id);
         self::blankErrands($id);
+        self::blankPrescriptions($id);
 
         $user->deviceTokens()->delete();
         Sessions::revokeAll($user);
 
         return $files;
+    }
+
+    /**
+     * The prescription photos, as paths on the private `local` disk. Read before
+     * {@see self::erase()}, which empties the rows that name them.
+     *
+     * @return list<string>
+     */
+    public static function privateFiles(User $user): array
+    {
+        $paths = [];
+
+        foreach (DB::table('prescription_requests')->where('user_id', $user->id)->pluck('images') as $raw) {
+            foreach ((array) json_decode((string) $raw, true) as $image) {
+                if (is_array($image) && is_string($image['path'] ?? null) && $image['path'] !== '') {
+                    $paths[] = $image['path'];
+                }
+            }
+        }
+
+        return array_values(array_unique($paths));
     }
 
     /** @return list<string> */
@@ -213,6 +237,27 @@ final class AccountErasure
             'details' => '',
             'purchases_note' => null,
             'cancel_reason' => null,
+        ]);
+    }
+
+    /**
+     * A prescription says what somebody is ill with: the photos, the note and the medicines
+     * go. The row keeps the pharmacy, the state and the total its order was charged.
+     */
+    private static function blankPrescriptions(int $userId): void
+    {
+        DB::table('prescription_requests')->where('user_id', $userId)
+            ->whereIn('status', PrescriptionStatus::openValues())
+            ->update(['status' => PrescriptionStatus::Cancelled->value, 'closed_at' => now()]);
+
+        DB::table('prescription_requests')->where('user_id', $userId)->update([
+            'images' => '[]',
+            'note' => null,
+            'address_snapshot' => null,
+            'delivery_address_text' => self::DELETED_ADDRESS,
+            'quote_items' => null,
+            'quote_note' => null,
+            'decline_note' => null,
         ]);
     }
 }

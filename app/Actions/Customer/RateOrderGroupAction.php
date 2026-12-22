@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Exceptions\ApiException;
 use App\Models\OrderGroup;
 use App\Models\Rating;
+use App\Models\Restaurant;
 use App\Models\User;
 use App\Support\Catalog\SalesCounters;
 use Illuminate\Support\Facades\DB;
@@ -136,8 +137,12 @@ class RateOrderGroupAction
          * `forceFill` is the way a derived column is written, and it is what makes
          * «ولما يتقيّم يتحدّث التقييم على حسب المتوسط» true.
          */
+        // `restaurants.rating_pinned` (operator, 2026-12-23, تاج محل): the stars are kept
+        // and counted, the average stays where the operator pinned it.
+        $pinned = $model instanceof Restaurant ? $model->rating_pinned : null;
+
         $model->forceFill([
-            'rating_avg' => round((float) ($stats->avg ?? 0), 2),
+            'rating_avg' => $pinned !== null ? round((float) $pinned, 2) : round((float) ($stats->avg ?? 0), 2),
             'rating_count' => (int) ($stats->cnt ?? 0),
         ])->save();
     }

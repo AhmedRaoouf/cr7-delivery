@@ -41,6 +41,7 @@ class Restaurant extends Model
             'min_order_value' => 'decimal:2',
             'delivery_surcharge' => 'decimal:2',
             'rating_avg' => 'decimal:2',
+            'rating_pinned' => 'decimal:2',
             'is_open_manual' => 'boolean',
             'is_active' => 'boolean',
             'is_verified' => 'boolean',

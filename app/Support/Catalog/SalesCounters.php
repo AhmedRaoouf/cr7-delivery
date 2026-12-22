@@ -75,7 +75,10 @@ final class SalesCounters
             'sold_count' => DB::raw("(select coalesce(sum(oi.quantity), 0) from order_items oi
                 join orders o on o.id = oi.order_id
                 where oi.product_id = products.id and o.status = {$delivered})"),
-            'rating_avg' => DB::raw("(select coalesce(round(avg(r.stars), 2), 0) {$rated})"),
+            // A place with `rating_pinned` gives its pinned value to every rated dish.
+            'rating_avg' => DB::raw("(case when (select count(*) {$rated}) > 0
+                then coalesce((select pr.rating_pinned from restaurants pr where pr.id = products.restaurant_id), (select round(avg(r.stars), 2) {$rated}))
+                else 0 end)"),
             'rating_count' => DB::raw("(select count(*) {$rated})"),
         ]);
     }

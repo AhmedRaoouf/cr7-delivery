@@ -403,6 +403,78 @@ class CatalogOptionsTest extends TestCase
     // ── helpers ────────────────────────────────────────────────────────────────
 
     /** @return array{0: ProductOptionGroup, 1: list<ProductOption>} */
+    // ── the option's own picture (2026-12-25) ───────────────────────────────────
+
+    public function test_an_option_shows_one_of_the_products_own_pictures_and_the_customer_reads_it(): void
+    {
+        $this->medicine->update(['image' => 'https://cdn.test/cover.jpg', 'gallery' => ['https://cdn.test/red.jpg', 'https://cdn.test/blue.jpg']]);
+
+        $group = $this->actingAsPlace($this->pharmacy)
+            ->postJson("/api/v1/restaurant/products/{$this->medicine->id}/option-groups", [
+                'name_ar' => 'اللون', 'name_en' => 'Colour', 'selection_type' => 'single', 'is_required' => true,
+                'options' => [
+                    ['name_ar' => 'أحمر', 'name_en' => 'Red', 'price_delta' => 0, 'image' => 'https://cdn.test/red.jpg'],
+                    ['name_ar' => 'أزرق', 'name_en' => 'Blue', 'price_delta' => 5],
+                ],
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.options.0.image', 'https://cdn.test/red.jpg')
+            ->json('data');
+
+        $blue = $group['options'][1]['id'];
+
+        $this->patchJson("/api/v1/restaurant/option-groups/{$group['id']}/options/{$blue}", ['image' => 'https://cdn.test/cover.jpg'])
+            ->assertOk()
+            ->assertJsonPath('data.image', 'https://cdn.test/cover.jpg');
+
+        // A rename leaves the picture alone.
+        $this->patchJson("/api/v1/restaurant/option-groups/{$group['id']}/options/{$blue}", ['name_ar' => 'كحلي'])
+            ->assertOk()
+            ->assertJsonPath('data.image', 'https://cdn.test/cover.jpg');
+
+        $this->getJson("/api/v1/products/{$this->medicine->id}")
+            ->assertOk()
+            ->assertJsonPath('data.option_groups.0.options.0.image', 'https://cdn.test/red.jpg')
+            ->assertJsonPath('data.option_groups.0.options.1.image', 'https://cdn.test/cover.jpg');
+
+        $this->patchJson("/api/v1/restaurant/option-groups/{$group['id']}/options/{$blue}", ['image' => null])
+            ->assertOk()
+            ->assertJsonPath('data.image', null);
+    }
+
+    public function test_an_option_refuses_a_picture_the_product_does_not_show(): void
+    {
+        $this->medicine->update(['image' => 'https://cdn.test/cover.jpg']);
+        [$group] = $this->strengthGroup();
+
+        $this->actingAsPlace($this->pharmacy)
+            ->postJson("/api/v1/restaurant/option-groups/{$group->id}/options", [
+                'name_ar' => 'أحمر', 'name_en' => 'Red', 'image' => 'https://evil.test/other.jpg',
+            ])
+            ->assertStatus(422);
+
+        $this->assertDatabaseMissing('product_options', ['name_en' => 'Red']);
+    }
+
+    public function test_a_picture_the_product_dropped_is_not_sent_to_the_customer(): void
+    {
+        $this->medicine->update(['image' => 'https://cdn.test/cover.jpg', 'gallery' => ['https://cdn.test/red.jpg']]);
+        $group = ProductOptionGroup::create([
+            'product_id' => $this->medicine->id, 'name_ar' => 'اللون', 'name_en' => 'Colour',
+            'selection_type' => 'single', 'is_required' => true, 'min_select' => 1, 'max_select' => 1,
+        ]);
+        ProductOption::create([
+            'product_option_group_id' => $group->id, 'name_ar' => 'أحمر', 'name_en' => 'Red',
+            'price_delta' => 0, 'is_available' => true, 'image' => 'https://cdn.test/red.jpg',
+        ]);
+
+        $this->medicine->update(['gallery' => []]);
+
+        $this->getJson("/api/v1/products/{$this->medicine->id}")
+            ->assertOk()
+            ->assertJsonPath('data.option_groups.0.options.0.image', null);
+    }
+
     private function strengthGroup(): array
     {
         $group = $this->medicine->optionGroups()->create([

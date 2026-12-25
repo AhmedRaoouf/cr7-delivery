@@ -48,6 +48,8 @@ trait ValidatesOptionGroups
             // the dish; in a `final` group it is the dish's price, and 0 means «the dish's
             // own price» (doc 78).
             'price_delta' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000'],
+            // One of the product's own pictures, by URL; null clears it (OptionGroupWriter checks it).
+            'image' => ['sometimes', 'nullable', 'string', 'max:500'],
             'is_available' => ['sometimes', 'nullable', 'boolean'],
             'is_default' => ['sometimes', 'nullable', 'boolean'],
             'sort_order' => ['sometimes', 'nullable', 'integer'],

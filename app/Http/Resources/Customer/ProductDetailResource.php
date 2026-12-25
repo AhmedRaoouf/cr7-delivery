@@ -6,6 +6,7 @@ use App\Support\Catalog\LinePrice;
 use App\Support\Catalog\OptionSelection;
 use App\Support\Locale;
 use App\Support\Media\MediaLibrary;
+use App\Support\Media\ProductGallery;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,6 +21,8 @@ class ProductDetailResource extends JsonResource
         $legacy = LinePrice::isLegacyClient($request)
             && $this->relationLoaded('optionGroups')
             && LinePrice::legacySheet($this->resource, OptionSelection::liveGroups($this->resource));
+
+        $pictures = ProductGallery::pictures($this->resource);
 
         return [
             'id' => $this->id,
@@ -58,6 +61,8 @@ class ProductDetailResource extends JsonResource
                 'options' => $group->options->map(fn ($option) => [
                     'id' => $option->id,
                     'name' => $option->{"name_{$locale}"},
+                    // The picture of this choice — only while the product still shows it.
+                    'image' => in_array($option->image, $pictures, true) ? $option->image : null,
                     // doc 78 — `price` is the number to print beside the option: the whole
                     // price in a `final` group, the extra in an `add` one. `price_delta` is
                     // what choosing it changes one unit by against the dish's price (negative

@@ -8,6 +8,7 @@ use App\Exceptions\ApiException;
 use App\Models\Product;
 use App\Models\ProductOption;
 use App\Models\ProductOptionGroup;
+use App\Support\Media\ProductGallery;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -37,7 +38,7 @@ class OptionGroupWriter
             $group->save();
 
             foreach (array_values($options) as $index => $option) {
-                $group->options()->create(self::optionAttributes($option) + ['sort_order' => $option['sort_order'] ?? $index]);
+                $group->options()->create(self::optionAttributes($option, $product) + ['sort_order' => $option['sort_order'] ?? $index]);
             }
 
             self::settleDefaults($group);
@@ -65,7 +66,7 @@ class OptionGroupWriter
     public static function saveOption(ProductOptionGroup $group, ?ProductOption $option, array $data): ProductOption
     {
         return DB::transaction(function () use ($group, $option, $data): ProductOption {
-            $attributes = self::optionAttributes($data);
+            $attributes = self::optionAttributes($data, $group->product);
 
             if ($option === null) {
                 $attributes['sort_order'] ??= (int) $group->options()->max('sort_order') + 1;
@@ -194,13 +195,25 @@ class OptionGroupWriter
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private static function optionAttributes(array $data): array
+    private static function optionAttributes(array $data, ?Product $product): array
     {
-        $attributes = array_intersect_key($data, array_flip(['name_ar', 'name_en', 'price_delta', 'is_available', 'is_default', 'sort_order']));
+        $attributes = array_intersect_key($data, array_flip(['name_ar', 'name_en', 'image', 'price_delta', 'is_available', 'is_default', 'sort_order']));
 
         // A cleared price field means «adds nothing», and a null flag means the default.
         if (array_key_exists('price_delta', $attributes)) {
             $attributes['price_delta'] = (float) ($attributes['price_delta'] ?? 0);
+        }
+
+        // The picture is one the product already shows, so it can never outlive the product's
+        // own list or point at another place's file.
+        if (array_key_exists('image', $attributes)) {
+            $attributes['image'] = $attributes['image'] ?: null;
+
+            if ($attributes['image'] !== null && ! in_array($attributes['image'], $product ? ProductGallery::pictures($product) : [], true)) {
+                throw new ApiException('validation_failed', 'اختر صورة من صور المنتج نفسه', 422, [
+                    'image' => ['اختر صورة من صور المنتج نفسه'],
+                ]);
+            }
         }
 
         foreach (['is_available' => true, 'is_default' => false] as $flag => $fallback) {

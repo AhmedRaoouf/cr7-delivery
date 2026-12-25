@@ -45,6 +45,15 @@ final class ProductGallery
         return array_values(array_filter((array) $list, fn ($url) => is_string($url) && $url !== ''));
     }
 
+    /** @return list<string> every picture the product shows — the cover first, then the gallery */
+    public static function pictures(Product $product): array
+    {
+        return self::dedupe(array_values(array_filter(
+            [$product->image, ...self::urls($product)],
+            fn ($url) => is_string($url) && $url !== '',
+        )));
+    }
+
     public static function ref(string $url): string
     {
         return OwnImages::ref($url);
